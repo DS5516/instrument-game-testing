@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1728">
+<title>AI Instrument Guide · Instrument Testing</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1728;--panel:#142238;--border:#344960;--text:#f2f5fa;--muted:#b6c4d5;--accent:#9decce}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}a{color:var(--accent)}header{border-bottom:1px solid var(--border)}.top{max-width:1080px;margin:auto;padding:17px 24px;display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}.brand{font-size:18px;font-weight:800;text-decoration:none;color:var(--text)}.brand span{color:var(--accent)}.nav{display:flex;gap:20px;flex-wrap:wrap;font-size:14px}.nav a{text-decoration:none}main{max-width:1080px;margin:auto;padding:40px 24px}h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.04em;margin:0;line-height:1.15}h2{font-size:20px;margin:0 0 12px}.intro{color:var(--muted);margin:8px 0 25px}.layout{display:grid;grid-template-columns:minmax(250px,340px) minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;min-width:0}label{display:block;font-weight:700;margin-bottom:8px}select,textarea,button{font:inherit}select,textarea{color:var(--text);background:#0d192b;border:1px solid #526982;border-radius:9px;width:100%;padding:11px;margin-bottom:18px}textarea{min-height:110px;resize:vertical}button,.action{border-radius:9px;min-height:44px;padding:10px 14px;cursor:pointer;font-weight:700}button{color:var(--text);background:#21344d;border:1px solid #506781}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #f7d58a;outline-offset:3px}.ask{width:100%;background:var(--accent);color:#123129;border:0}.examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.examples button{font-size:13px;padding:8px 12px}.muted{color:var(--muted);font-size:14px}.answer h2{margin-top:6px}.tag{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}.answer ol{list-style:none;counter-reset:step;padding:0;margin:18px 0}.answer li{counter-increment:step;display:flex;gap:13px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--border)}.answer li:before{content:counter(step);background:#2b4951;color:var(--accent);font-weight:800;border-radius:50%;min-width:30px;height:30px;display:grid;place-items:center}.action{display:inline-flex;background:#21344d;color:var(--accent);text-decoration:none;border:1px solid #506781;align-items:center}.question-label{overflow-wrap:anywhere}.foot{margin-top:22px;color:var(--muted);font-size:13px}#tip{border-left:3px solid var(--accent);padding:10px 12px;background:#1a2f40;border-radius:3px} [hidden]{display:none!important}
+@media(max-width:720px){main{padding:24px 15px}.top{padding:14px 15px}.layout{grid-template-columns:1fr}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<header><div class="top"><a class="brand" href="index.html"><span>♪</span> Instrument Testing</a><nav class="nav" aria-label="Main navigation"><a href="index.html">Free Play</a><a href="ai-melody.html">AI Melody Maker</a></nav></div></header>
+<main><h1>AI Instrument Guide</h1><p class="intro">Ask a music question and get steps you can try on your virtual instrument.</p>
+<div class="layout">
+<section class="panel" aria-labelledby="ask-heading"><h2 id="ask-heading">Ask the guide</h2>
+<form id="guide-form">
+<label for="guide-instrument">Instrument</label>
+<select id="guide-instrument"><option value="piano">Piano</option><option value="clarinet">B-flat clarinet</option><option value="flute">Flute</option><option value="guitar">Guitar</option><option value="violin">Violin</option><option value="drums">Drums</option></select>
+<label for="question">Your question</label>
+<textarea id="question" maxlength="240" required placeholder="How do I start playing the clarinet?"></textarea>
+<button type="submit" class="ask">Ask AI</button>
+</form>
+<div class="examples" aria-label="Example questions"><button type="button" data-question="How do I start playing?">First steps</button><button type="button" data-question="Which computer keys should I press?">Keyboard controls</button><button type="button" data-question="How should I practice?">Practice routine</button><button type="button" data-question="Why is there no sound?">Sound help</button></div>
+<p class="foot">A small AI text classifier matches your question to instrument-specific lessons. It runs in your browser and uses the game's controls.</p>
+</section>
+<section class="panel answer" aria-live="polite" aria-labelledby="answer-title"><p class="tag">Your lesson</p><h2 id="answer-title">Ready to help</h2><p class="muted question-label" id="asked">Choose an instrument and ask a question.</p><ol id="steps" hidden></ol><p id="tip" hidden></p><a class="action" href="index.html" id="try-instrument" hidden>Try in Free Play →</a></section>
+</div></main>
+<script src="ai-guide.js?v=1"></script>
+</body>
+</html>

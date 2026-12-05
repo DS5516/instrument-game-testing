@@ -777,6 +777,24 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 .sheet-measure-button:is(:hover,:focus-visible,.current-measure) rect{fill:#413570;stroke:#c7b4ff;stroke-width:1}
 .sheet-measure-button:is(:hover,:focus-visible,.current-measure) .sheet-measure-number{fill:#f2ecff}
 .sheet-creator-card>.sheet-note-toolbar{margin-top:10px}
+.sheet-symbol-tools:not([hidden]){display:flex;align-items:end;gap:8px 12px;flex-wrap:wrap}
+.sheet-symbol-tools:not([hidden])~.sheet-symbol-fallback{display:none}
+.sheet-symbol-set{display:grid;gap:4px}
+.sheet-symbol-caption{color:#b9cbe5;font-size:10px;font-weight:700}
+.sheet-symbol-options{display:flex;gap:3px}
+.sheet-symbol-button{display:grid;width:36px;min-height:36px;place-items:center;padding:2px;border:1px solid #405e89;border-radius:7px;background:#132c4b;color:#e4efff;font:600 16px 'DM Sans',sans-serif;cursor:pointer;touch-action:manipulation}
+.sheet-symbol-button:has(svg){padding:0 3px}
+.sheet-symbol-button svg{width:26px;height:24px}
+.sheet-symbol-button[aria-label="Use key signature"]{font-size:11px}
+.sheet-symbol-button:not(:disabled):hover,.sheet-link-tools button:not(:disabled):hover{border-color:#98b9ed;background:#214475}
+.sheet-symbol-button[aria-pressed=true],.sheet-link-tools button[aria-pressed=true]{border-color:#a99aff;background:#373266;color:#fff;box-shadow:inset 0 -2px #a99aff}
+.sheet-symbol-button:disabled{opacity:.45;cursor:not-allowed}
+.sheet-symbol-stroke,.sheet-link-tools svg path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sheet-link-tools button{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.sheet-link-tools svg{width:20px;height:14px;fill:currentColor;pointer-events:none}
+.sheet-note-toolbar>.sheet-link-hint{flex:1 1 100%;margin:0}
+.sheet-link-hint[hidden]{display:none}
+@media(max-width:480px){.sheet-symbol-button{width:40px;min-height:40px}}
 .sheet-creator-card>.sheet-playback-bar{margin:8px 0;grid-template-columns:minmax(0,1fr) auto}
 .sheet-creator-card>.sheet-hint{margin:5px 0 7px}
 .sheet-creator-card>.sheet-save-actions{margin-top:12px}

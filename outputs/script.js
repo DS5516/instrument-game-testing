@@ -1704,9 +1704,11 @@ function updateSheetEditButtons(){
   beam.disabled=!note||note.rest||!sheetFlagCount(sheetReadNoteValue(note).baseBeats);
   beam.value=note?.beamMode||'auto';
   for(const id of ['sheet-tie','sheet-slur','sheet-remove-links'])document.querySelector('#'+id).disabled=(!note||note.rest)&&!sheetLinkDraft;
-  document.querySelector('#sheet-link-hint').textContent=sheetLinkDraft
-    ?'Select the ending note. Use Remove ties and slurs to cancel.'
-    :'Select a note to edit beams, ties, or slurs.';
+  for(const mark of ['tie','slur'])document.querySelector('#sheet-'+mark).setAttribute('aria-pressed',String(sheetLinkDraft?.mark===mark));
+  const linkHint=document.querySelector('#sheet-link-hint');
+  linkHint.hidden=!sheetLinkDraft;
+  linkHint.textContent=sheetLinkDraft?'Choose the ending note or select Clear links to cancel.':'';
+  updateSheetSymbolTools();
   sheetUpdateMeasureCounter();
 }
 function sheetSelectOrLink(id,fragmentBeat=null){
@@ -2253,6 +2255,80 @@ function pauseSheetPlayback(){
   const session=sheetPlaybackSession;if(!session||session.paused||session.preparing)return;session.elapsedMs+=performance.now()-session.startedAt;session.paused=true;session.timers.forEach(timer=>clearTimeout(timer));session.timers.clear();session.voices.forEach(voice=>stopVoice(voice,true,.025));session.voices.clear();session.highlighted.clear();if(session.frame)cancelAnimationFrame(session.frame);document.querySelectorAll('#sheet-staff .sheet-note.playing').forEach(note=>note.classList.remove('playing'));updateSheetTransport();document.querySelector('#sheet-current-note').textContent='Paused';
 }
 function sheetNewProject(){stopSheetPlayback('Ready · click the staff to add notes');sheetNotes=[];sheetProjectId=null;selectedSheetNoteId=null;sheetUndoStack=[];sheetRedoStack=[];document.querySelector('#sheet-title').value='My first song';document.querySelector('#sheet-composer-name').value='';document.querySelector('#sheet-instrument').value='piano';document.querySelector('#sheet-clef').value='treble';document.querySelector('#sheet-key-signature').value='C';document.querySelector('#sheet-time-signature').value='4/4';document.querySelector('#sheet-duration').value='1';document.querySelector('#sheet-dots').value='0';document.querySelector('#sheet-accidental').value='none';document.querySelector('#sheet-place-rest').checked=false;document.querySelector('#sheet-accidental').disabled=false;updateSheetEditButtons();renderSheetStaff();document.querySelector('#sheet-status').textContent='New sheet ready.'}
+const sheetSymbolButtons=[];
+function sheetToolbarNote(base){
+  const svg=sheetSvgElement('svg',{viewBox:'0 0 26 24','aria-hidden':'true'});
+  svg.append(sheetSvgElement('ellipse',{
+    cx:9,cy:17,rx:5.4,ry:3.3,transform:'rotate(-18 9 17)',
+    fill:base>=2?'none':'currentColor',stroke:'currentColor','stroke-width':1.5,
+  }));
+  if(base<4){
+    svg.append(sheetSvgElement('path',{d:'M14 17 V3',class:'sheet-symbol-stroke'}));
+    for(let flag=0;flag<sheetFlagCount(base);flag++){
+      const y=3+flag*4.25;
+      svg.append(sheetSvgElement('path',{d:`M14 ${y} C15 ${y+3} 22 ${y+3} 20 ${y+7}`,class:'sheet-symbol-stroke'}));
+    }
+  }
+  return svg;
+}
+function sheetToolbarRest(){
+  const svg=sheetSvgElement('svg',{viewBox:'0 0 26 24','aria-hidden':'true'});
+  svg.append(sheetSvgElement('path',{d:'M10 2 L16 8 L12 13 Q20 17 13 19 Q11 20 15 22',class:'sheet-symbol-stroke'}));
+  return svg;
+}
+function updateSheetSymbolTools(){
+  for(const {button,control,value} of sheetSymbolButtons){
+    const active=value===null?control.checked:control.value===value;
+    button.setAttribute('aria-pressed',String(!!active));
+    button.disabled=!!control.disabled;
+  }
+}
+function setupSheetSymbolTools(){
+  const host=document.querySelector('#sheet-symbol-tools');
+  if(!host)return;
+  const toolGroups=[
+    ['Note value','duration',[4,2,1,.5,.25,.125].map(base=>[String(base),sheetDurationLabels[base]+' note',sheetToolbarNote(base)])],
+    ['Dots','dots',[['0','No dots','–'],['1','Single dot','•'],['2','Double dots','••']]],
+    ['Accidentals','accidental',[['none','Use key signature','Key'],['sharp','Sharp','♯'],['flat','Flat','♭'],['natural','Natural','♮']]],
+    ['Rest','place-rest',[[null,'Place a rest',sheetToolbarRest()]]],
+  ];
+  sheetSymbolButtons.length=0;
+  host.replaceChildren();
+  for(const [label,id,tools] of toolGroups){
+    const control=document.querySelector('#sheet-'+id);
+    const group=document.createElement('div');
+    group.className='sheet-symbol-set';
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label',label);
+    const caption=document.createElement('span');
+    caption.className='sheet-symbol-caption';
+    caption.textContent=label;
+    const options=document.createElement('div');
+    options.className='sheet-symbol-options';
+    for(const [value,name,symbol] of tools){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='sheet-symbol-button';
+      button.title=name;
+      button.setAttribute('aria-label',name);
+      if(typeof symbol==='string')button.textContent=symbol;
+      else button.append(symbol);
+      button.addEventListener('click',()=>{
+        if(value===null)control.checked=!control.checked;
+        else control.value=value;
+        control.dispatchEvent(new Event('input',{bubbles:true}));
+        control.dispatchEvent(new Event('change',{bubbles:true}));
+        updateSheetSymbolTools();
+      });
+      options.append(button);
+      sheetSymbolButtons.push({button,control,value});
+    }
+    group.append(caption,options);
+    host.append(group);
+  }
+  host.hidden=false;
+  updateSheetSymbolTools();
+}
 function setupSheetMusicEditor(){
   const svg=document.querySelector('#sheet-staff');
   svg.addEventListener('click',sheetPlaceAt);
@@ -2266,7 +2342,7 @@ function setupSheetMusicEditor(){
   svg.addEventListener('pointerleave',()=>{if(!sheetDragState){sheetPreviewClientPoint=null;updateSheetPreview(null)}});
   if(typeof window!=='undefined')window.addEventListener('scroll',sheetRefreshHover,{capture:true,passive:true});
   for(const id of ['sheet-duration','sheet-dots','sheet-accidental','sheet-place-rest','sheet-chord','sheet-voice','sheet-triplet','sheet-grid']){
-    document.querySelector('#'+id).addEventListener('input',sheetRefreshHover);
+    document.querySelector('#'+id).addEventListener('input',()=>{updateSheetSymbolTools();sheetRefreshHover()});
   }
   ['sheet-title','sheet-composer-name','sheet-key-signature','sheet-time-signature','sheet-note-names'].forEach(id=>document.querySelector('#'+id).addEventListener('input',()=>{
     if(id!=='sheet-note-names')sheetImportRequest++;
@@ -2315,7 +2391,10 @@ function setupSheetMusicEditor(){
     if(selectedSheetNoteId){sheetLinkDraft={id:selectedSheetNoteId,mark};updateSheetEditButtons()}
   });
   document.querySelector('#sheet-remove-links').addEventListener('click',sheetRemoveLinks);
-  document.querySelector('#sheet-place-rest').addEventListener('change',event=>document.querySelector('#sheet-accidental').disabled=event.target.checked);
+  document.querySelector('#sheet-place-rest').addEventListener('change',event=>{
+    document.querySelector('#sheet-accidental').disabled=event.target.checked;
+    updateSheetSymbolTools();
+  });
   document.querySelector('#sheet-undo').addEventListener('click',sheetUndo);document.querySelector('#sheet-redo').addEventListener('click',sheetRedo);document.querySelector('#sheet-copy').addEventListener('click',sheetCopySelected);document.querySelector('#sheet-paste').addEventListener('click',sheetPaste);document.querySelector('#sheet-delete-note').addEventListener('click',sheetDeleteSelected);
   document.querySelector('#sheet-play').addEventListener('click',()=>startSheetPlayback());document.querySelector('#sheet-pause').addEventListener('click',pauseSheetPlayback);document.querySelector('#sheet-stop').addEventListener('click',()=>stopSheetPlayback());document.querySelector('#sheet-restart').addEventListener('click',()=>startSheetPlayback({restart:true}));document.querySelector('#sheet-save').addEventListener('click',saveSheetProject);document.querySelector('#sheet-new').addEventListener('click',()=>{
     ++sheetImportRequest;
@@ -2328,6 +2407,7 @@ function setupSheetMusicEditor(){
     sheetFocusedMeasure=null;sheetFocusedBeat=null;
     sheetNewProject();
   });
+  setupSheetSymbolTools();
   renderSheetStaff();renderSheetProjectList();updateSheetEditButtons();updateSheetTransport();
 }
 function recordCompositionEvent(instrument,event){if(!composerSession?.recording||composerSession.instrument!==instrument||composerSession.events.length>=250)return null;const elapsed=Math.max(0,performance.now()-composerSession.startedAt),beat=Math.round(elapsed*composerSession.bpm/60000*4)/4,savedEvent={...event,at:Math.round(elapsed),beat,durationBeats:.7};composerSession.events.push(savedEvent);const count=composerSession.events.length;document.querySelector('#composer-toolbar-copy').textContent=`Recording “${composerSession.title}” · ${count} notes · ${Math.floor(elapsed/1000)}s`;return savedEvent}

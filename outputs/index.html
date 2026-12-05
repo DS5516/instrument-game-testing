@@ -49,11 +49,18 @@
           <label class="sheet-tempo-field" for="sheet-tempo">Tempo <output id="sheet-tempo-value">100 BPM</output><input id="sheet-tempo" type="range" min="20" max="300" step="1" value="100"></label>
         </div>
         <div class="sheet-note-toolbar" aria-label="Note editing tools">
-          <label for="sheet-duration">Note value<select id="sheet-duration"><option value="4">Whole</option><option value="2">Half</option><option value="1" selected>Quarter</option><option value="0.5">Eighth</option><option value="0.25">Sixteenth</option><option value="0.125">Thirty-second</option></select></label>
-          <label for="sheet-dots" title="A dot adds half the note length. Two dots add three quarters.">Dots<select id="sheet-dots"><option value="0">None</option><option value="1">Dotted ·</option><option value="2">Double-dotted ··</option></select></label>
-          <label for="sheet-accidental">Accidental<select id="sheet-accidental"><option value="none">Key signature</option><option value="sharp">Sharp ♯</option><option value="flat">Flat ♭</option><option value="natural">Natural ♮</option></select></label>
-          <label class="sheet-rest-option" for="sheet-place-rest"><input id="sheet-place-rest" type="checkbox"> Place a rest</label>
+          <div id="sheet-symbol-tools" class="sheet-symbol-tools" hidden></div>
+          <label class="sheet-symbol-fallback" for="sheet-duration">Note value<select id="sheet-duration"><option value="4">Whole</option><option value="2">Half</option><option value="1" selected>Quarter</option><option value="0.5">Eighth</option><option value="0.25">Sixteenth</option><option value="0.125">Thirty-second</option></select></label>
+          <label class="sheet-symbol-fallback" for="sheet-dots" title="A dot adds half the note length. Two dots add three quarters.">Dots<select id="sheet-dots"><option value="0">None</option><option value="1">Dotted ·</option><option value="2">Double-dotted ··</option></select></label>
+          <label class="sheet-symbol-fallback" for="sheet-accidental">Accidental<select id="sheet-accidental"><option value="none">Key signature</option><option value="sharp">Sharp ♯</option><option value="flat">Flat ♭</option><option value="natural">Natural ♮</option></select></label>
+          <label class="sheet-symbol-fallback sheet-rest-option" for="sheet-place-rest"><input id="sheet-place-rest" type="checkbox"> Place a rest</label>
           <label class="sheet-rest-option" for="sheet-eraser" title="Click a note or rest to erase it"><input id="sheet-eraser" type="checkbox"> Eraser</label>
+          <div class="sheet-edit-actions sheet-link-tools" role="group" aria-label="Note links">
+            <button id="sheet-tie" type="button" disabled title="Tie the selected note to the next note of the same pitch"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="4" cy="8" r="2.2"/><circle cx="18" cy="8" r="2.2"/><path d="M5 10 Q11 15 17 10"/></svg>Tie</button>
+            <button id="sheet-slur" type="button" disabled title="Add a slur between the selected note and a later note"><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="4" cy="10" r="2.2"/><circle cx="18" cy="7" r="2.2"/><path d="M5 6 Q10 1 17 3"/></svg>Slur</button>
+            <button id="sheet-remove-links" type="button" disabled title="Remove ties and slurs from the selected note, or cancel adding a link">Clear links</button>
+          </div>
+          <p id="sheet-link-hint" class="sheet-hint sheet-link-hint" aria-live="polite" hidden></p>
           <div class="sheet-edit-actions"><button id="sheet-apply-note" type="button" title="Apply the current length, dots, and accidental to the selected note" disabled>Apply to selected</button><button id="sheet-undo" type="button" title="Undo (Ctrl+Z)">Undo</button><button id="sheet-redo" type="button" title="Redo (Ctrl+Y or Ctrl+Shift+Z)">Redo</button><button id="sheet-copy" type="button" title="Copy the selected note">Copy</button><button id="sheet-paste" type="button" title="Paste the copied note at the next available beat">Paste</button><button id="sheet-delete-note" type="button" title="Delete the selected note (Delete)">Delete selected</button></div>
         </div>
         <div class="sheet-playback-bar">
@@ -75,10 +82,8 @@
           <label class="sheet-rest-option" for="sheet-note-names"><input id="sheet-note-names" type="checkbox" checked> Show pitch labels on selection</label>
         </div></details>
         <details class="sheet-advanced-options"><summary>Advanced notation</summary>
-          <div class="sheet-note-toolbar" aria-label="Beams, ties, and slurs">
+          <div class="sheet-note-toolbar" aria-label="Advanced markings">
             <label for="sheet-beam">Beam with preceding note<select id="sheet-beam" disabled><option value="auto">Automatic</option><option value="join">Join</option><option value="break">Break</option></select></label>
-            <div class="sheet-edit-actions"><button id="sheet-tie" type="button" disabled>Add tie</button><button id="sheet-slur" type="button" disabled>Add slur</button><button id="sheet-remove-links" type="button" disabled>Remove ties and slurs</button></div>
-            <p id="sheet-link-hint" class="sheet-hint">Select a note to edit beams, ties, or slurs.</p>
             <label class="sheet-rest-option" for="sheet-triplet"><input id="sheet-triplet" type="checkbox"> Triplet value</label>
             <label for="sheet-articulation">Articulation<select id="sheet-articulation"><option value="">None</option><option value="staccato">Staccato</option><option value="tenuto">Tenuto</option><option value="accent">Accent</option><option value="marcato">Marcato</option><option value="fermata">Fermata</option></select></label>
             <label for="sheet-dynamic">Dynamic<select id="sheet-dynamic"><option value="">Previous dynamic</option><option>pp</option><option>p</option><option>mp</option><option>mf</option><option>f</option><option>ff</option></select></label>

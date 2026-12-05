@@ -1,5 +1,11 @@
 # Instrument Testing Versions
 
+## Measure and playback improvements, round 5 — Notation toolbar (2026-12-05)
+
+- Group note values, augmentation dots, accidentals, and rests into labeled symbol controls. Place Tie, Slur, and Clear links beside the existing editing buttons.
+- Connect the toolbar to the same notation settings and undo history. Selection restores the visible states, and rest entry disables accidentals.
+- Tested symbol input, toolbar selection state, rest input, and existing notation and layout behavior.
+
 ## Measure and playback improvements, round 4 — Staff spacing (2026-12-05)
 
 - Reduce the standard staff height and remove the unused space before the first measure in common keys. Keep room for ledger notes and chord accidentals.

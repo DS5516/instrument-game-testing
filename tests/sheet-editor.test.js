@@ -41,6 +41,7 @@ class TestElement {
 
   replaceChildren() { this.children = []; }
   addEventListener(type, callback) { this.handlers.set(type, callback); }
+  dispatchEvent(event) { if(this.handlers.has(event.type))this.fire(event.type); return true; }
   getAttribute(name) { return this.attrs[name]; }
   add(option) { this.options.push(option); }
 
@@ -128,6 +129,7 @@ function createEditor({musicXml=SheetMusicXML}={}) {
     monophonicInstruments: new Set(['flute','clarinet']),
     SheetExpression,
     SheetMusicXML: musicXml,
+    Event,
     Option: function (name, value) { Object.assign(this, { name, value }); },
     console,
     performance: { now: () => now },
@@ -361,6 +363,64 @@ test('wide drum labels at the right edge remain inside the score before and afte
   const label = systems()[0].find(node => node.classes.has('sheet-note-label-bg'));
   assert.ok(Number(label.attrs.x) < noteX);
   assert.ok(Number(label.attrs.x) + Number(label.attrs.width) <= layout.width - 6);
+});
+
+test('symbol buttons enter written rhythms, show selected notation, and disable accidentals for rests', () => {
+  const { control, notes, pointer, run } = createEditor();
+  const tools=control('symbol-tools');
+  const button=name=>tools.find(item=>item.tag==='button'&&item.attrs['aria-label']===name);
+  const pressed=name=>button(name).attrs['aria-pressed']==='true';
+  assert.equal(tools.hidden,false);
+  assert.ok(pressed('Quarter note'));
+  assert.ok(pressed('No dots'));
+  assert.equal(button('Thirty-second note').querySelector('svg').children.length,5);
+
+  button('Half note').fire('click');
+  button('Single dot').fire('click');
+  button('Sharp').fire('click');
+  pointer(0,2);
+  const [pitched]=notes();
+  assert.equal(pitched.durationBeats,3);
+  assert.equal(pitched.accidental,'sharp');
+
+  button('Thirty-second note').fire('click');
+  button('No dots').fire('click');
+  button('Place a rest').fire('click');
+  assert.ok(pressed('Place a rest'));
+  assert.ok(button('Sharp').disabled);
+  pointer(3,0);
+  assert.equal(notes()[1].durationBeats,.125);
+  assert.ok(notes()[1].rest);
+
+  button('Place a rest').fire('click');
+  run(`selectSheetNote('${pitched.id}')`);
+  assert.ok(pressed('Half note'));
+  assert.ok(pressed('Single dot'));
+  assert.ok(pressed('Sharp'));
+  assert.ok(!button('Sharp').disabled);
+});
+
+test('tie and slur controls are accessible above the staff and retain their editing workflow', () => {
+  const { control, notes, pointer, press, run } = createEditor();
+  for (const id of ['tie','slur','remove-links']) {
+    assert.ok(html.indexOf(`id="sheet-${id}"`) < html.indexOf('id="sheet-staff"'));
+  }
+  pointer(0,3);
+  pointer(1,3);
+  const [first,second]=notes();
+  run(`selectSheetNote('${first.id}')`);
+  press('tie');
+  assert.equal(control('tie').attrs['aria-pressed'],'true');
+  assert.equal(control('link-hint').hidden,false);
+  run(`sheetSelectOrLink('${second.id}')`);
+  assert.equal(notes()[0].tieTo,second.id);
+  assert.equal(control('link-hint').hidden,true);
+
+  run(`selectSheetNote('${first.id}')`);
+  press('slur');
+  assert.equal(control('slur').attrs['aria-pressed'],'true');
+  press('remove-links');
+  assert.equal(control('slur').attrs['aria-pressed'],'false');
 });
 
 test('pausing and stopping release the current voice and cancel later notes', async () => {

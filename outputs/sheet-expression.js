@@ -155,6 +155,22 @@
     return { notes: expanded, endBeat, measureOrder: order };
   }
 
+  function playbackBeatForWrittenBeat(performance, writtenBeat, measureBeats) {
+    if (!Number.isFinite(writtenBeat) || writtenBeat < 0 || !Number.isFinite(measureBeats) || measureBeats <= 0) return null;
+    const { measureOrder, endBeat } = performance;
+    const sourceMeasure = Math.floor((writtenBeat + 1e-7) / measureBeats);
+    let occurrence = measureOrder.indexOf(sourceMeasure);
+    if (occurrence < 0) {
+      // A held note can continue beyond the last measure with a note onset.
+      const lastSourceMeasure = measureOrder.at(-1);
+      if (lastSourceMeasure === undefined || sourceMeasure <= lastSourceMeasure) return null;
+      occurrence = measureOrder.length - 1 + sourceMeasure - lastSourceMeasure;
+    }
+    const inMeasure = Math.max(0, writtenBeat - sourceMeasure * measureBeats);
+    const beat = occurrence * measureBeats + inMeasure;
+    return beat < endBeat - 1e-7 ? beat : null;
+  }
+
   function playbackSegments(chains, time, monophonic = false) {
     const ordered = [...chains].sort((a, b) => a.start - b.start);
     const segments = [];
@@ -213,5 +229,5 @@
     return { start: start / buffer.sampleRate, end: end / buffer.sampleRate };
   }
 
-  return { articulations, articulationTiming, renderArticulation, expandRepeatMeasures, playbackSegments, sustainLoopForSample };
+  return { articulations, articulationTiming, renderArticulation, expandRepeatMeasures, playbackBeatForWrittenBeat, playbackSegments, sustainLoopForSample };
 });

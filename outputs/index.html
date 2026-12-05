@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071427">
   <title>Instrument Testing</title>
-  <link rel="stylesheet" href="style.css?v=0.8.3">
+  <link rel="stylesheet" href="style.css?v=0.8.4">
 </head>
 <body>
   <main class="app-shell">
@@ -64,7 +64,14 @@
           <div class="sheet-edit-actions"><button id="sheet-apply-note" type="button" title="Apply the current length, dots, and accidental to the selected note" disabled>Apply to selected</button><button id="sheet-undo" type="button" title="Undo (Ctrl+Z)">Undo</button><button id="sheet-redo" type="button" title="Redo (Ctrl+Y or Ctrl+Shift+Z)">Redo</button><button id="sheet-copy" type="button" title="Copy the selected note">Copy</button><button id="sheet-paste" type="button" title="Paste the copied note at the next available beat">Paste</button><button id="sheet-delete-note" type="button" title="Delete the selected note (Delete)">Delete selected</button></div>
         </div>
         <div class="sheet-playback-bar">
-          <div class="sheet-transport"><button id="sheet-play" class="rhythm-action" type="button">▶ Play sheet</button><button id="sheet-pause" class="rhythm-action secondary-action" type="button" disabled>Pause</button><button id="sheet-stop" class="rhythm-action secondary-action" type="button" disabled>Stop</button><button id="sheet-restart" class="rhythm-action secondary-action" type="button">Restart</button></div>
+          <div class="sheet-transport">
+            <button id="sheet-play" class="rhythm-action" type="button">▶ Play sheet</button>
+            <button id="sheet-play-from-note" class="rhythm-action secondary-action" type="button" title="Start at the selected note or rest" disabled>Play from note</button>
+            <button id="sheet-play-from-measure" class="rhythm-action secondary-action" type="button" title="Start at the beginning of the selected measure" disabled>Play from measure</button>
+            <button id="sheet-pause" class="rhythm-action secondary-action" type="button" disabled>Pause</button>
+            <button id="sheet-stop" class="rhythm-action secondary-action" type="button" disabled>Stop</button>
+            <button id="sheet-restart" class="rhythm-action secondary-action" type="button" title="Start over from the beginning of the sheet">Restart</button>
+          </div>
           <output id="sheet-current-note" aria-live="polite">Ready · click the staff to add notes</output>
         </div>
         <div class="sheet-score-info">
@@ -153,8 +160,8 @@
     <div id="achievement-toast" class="achievement-toast hidden" role="status" aria-live="polite"></div>
     <footer class="page-footer"><span>MADE FOR CURIOUS EARS</span><span>✳ &nbsp; SOUND ON FOR THE FULL EXPERIENCE</span></footer>
   </main>
-  <script src="sheet-expression.js?v=0.8.3"></script>
+  <script src="sheet-expression.js?v=0.8.4"></script>
   <script src="sheet-musicxml.js?v=0.8.3"></script>
-  <script src="script.js?v=0.8.3"></script>
+  <script src="script.js?v=0.8.4"></script>
 </body>
 </html>

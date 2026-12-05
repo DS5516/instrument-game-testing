@@ -683,6 +683,76 @@ test('the selected measure counts chord beats once and crossing notes in both me
   assert.match(count(),/Measure 1 · Voice 1 0.5\/4 · Voice 2 0\/4/);
 });
 
+test('the measure counter follows the written unit in 6/8', () => {
+  const editor=createEditor();
+  editor.input('time-signature','6/8').fire('input');
+  editor.pointer(0,0);
+  assert.match(editor.control('measure-count').textContent,/Voice 1 2\/6 · Voice 2 0\/6 eighth notes/);
+});
+
+test('Play from note starts its chord while Play from measure starts at the barline', async () => {
+  const editor=createEditor();
+  assert.equal(editor.control('play-from-note').disabled,true);
+  assert.equal(editor.control('play-from-measure').disabled,true);
+  editor.pointer(0,0);
+  editor.pointer(4,2);
+  editor.pointer(5,4);
+  editor.pointer(5,6);
+  const attacks=()=>editor.audioEvents.filter(event=>event.kind==='start').map(({time,midi})=>[time,midi]);
+
+  editor.press('play-from-note');
+  await new Promise(resolve=>setImmediate(resolve));
+  editor.advancePlayback(40);
+  assert.deepEqual(attacks(),[[0,71],[0,74]]);
+  assert.equal(editor.control('current-note').textContent,'Playing B4 + D5');
+
+  const measure=editor.svg.find(node=>node.attrs['data-sheet-measure']==='1');
+  measure.fire('click',{stopPropagation(){}});
+  assert.equal(editor.control('play-from-note').disabled,true);
+  editor.press('play-from-measure');
+  await new Promise(resolve=>setImmediate(resolve));
+  editor.advancePlayback(80);
+  assert.deepEqual(attacks(),[[0,71],[0,74],[40,67]]);
+  assert.equal(editor.control('current-note').textContent,'Playing G4');
+});
+
+test('starting at a selected continuation highlights only that fragment and plays its remaining duration', async () => {
+  const editor=createEditor();
+  editor.pointer(3.5,0);
+  const fragments=editor.svg.findAll(node=>node.dataset.sheetNoteId===editor.notes()[0].id);
+  fragments[1].fire('keydown',{key:'Enter',stopPropagation(){}});
+  editor.press('play-from-note');
+  await new Promise(resolve=>setImmediate(resolve));
+  editor.advancePlayback(25);
+  assert.deepEqual(fragments.map(fragment=>fragment.classes.has('playing')),[false,true]);
+  assert.equal(editor.svg.querySelector('#sheet-playhead').attrs.visibility,'visible');
+  editor.advancePlayback();
+  assert.deepEqual(editor.audioEvents.map(({kind,time,midi})=>[kind,time,midi]),[['start',0,64],['stop',250,64]]);
+});
+
+test('Play from a rest is silent and Resume keeps the selected position and tempo', async () => {
+  const editor=createEditor();
+  editor.pointer(0,0);
+  editor.toggle('place-rest',true);
+  editor.pointer(4,4);
+  editor.toggle('place-rest',false);
+  editor.pointer(5,1);
+  editor.run('sheetNotes[0].tempo=60');
+  const rest=editor.notes().find(note=>note.rest);
+  editor.svg.find(node=>node.dataset.sheetNoteId===rest.id).fire('keydown',{key:'Enter',stopPropagation(){}});
+  editor.press('play-from-note');
+  await new Promise(resolve=>setImmediate(resolve));
+  editor.advancePlayback(250);
+  assert.equal(editor.control('current-note').textContent,'Rest');
+  assert.deepEqual(editor.audioEvents,[]);
+  editor.press('pause');
+  editor.advancePlayback(400);
+  editor.press('play');
+  await new Promise(resolve=>setImmediate(resolve));
+  editor.advancePlayback();
+  assert.deepEqual(editor.audioEvents.map(({kind,time,midi})=>[kind,time,midi]),[['start',1150,65],['stop',2150,65]]);
+});
+
 test('entry and playback tools precede the staff while optional notation follows it', () => {
   const position=id=>html.indexOf(`id="${id}"`);
   assert.ok(position('sheet-duration')>0&&position('sheet-duration')<position('sheet-staff'));

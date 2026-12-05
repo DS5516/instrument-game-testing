@@ -1,5 +1,11 @@
 # Instrument Testing Versions
 
+## 0.8.4 — Measure and playback improvements, round 7 — Playback from a selection (2026-12-05)
+
+- Add separate Play from note and Play from measure actions. The score can start from a chord, rest, or tied continuation, using the selected position's tempo and first occurrence through repeats.
+- Pause and Resume keep the current position; Restart returns to the beginning. Show measure capacity in the time signature's written note units.
+- Tested note and measure starts, tied continuation timing and highlighting, silent rest starts, tempo changes, repeats, and compound meter totals.
+
 ## Measure and playback improvements, round 6 — White paper (2026-12-05)
 
 - Add a White paper switch beside the staff. It changes the score colors only, leaves notes and geometry in place, and saves the choice separately from the composition.

@@ -958,9 +958,13 @@ function sheetUpdateMeasureCounter(){
   const measureBeats=sheetMeasureBeats();
   if(sheetFocusedBeat!==null)sheetFocusedMeasure=sheetMeasureIndex(sheetFocusedBeat,measureBeats);
   const measure=sheetFocusedMeasure??0;
+  const denominator=Number(sheetTimeSignature().split('/')[1]);
+  const unitsPerBeat=denominator/4;
+  const unitLabel={2:'half notes',4:'beats',8:'eighth notes',16:'sixteenth notes'}[denominator]||'beat units';
   const display=value=>String(Number(value.toFixed(3)));
-  const voices=[1,2].map(voice=>'Voice '+voice+' '+display(sheetMeasureUsage(sheetNotes,measure,measureBeats,voice))+'/'+display(measureBeats));
-  output.textContent='Measure '+(measure+1)+' · '+voices.join(' · ')+' beats';
+  const capacity=display(measureBeats*unitsPerBeat);
+  const voices=[1,2].map(voice=>'Voice '+voice+' '+display(sheetMeasureUsage(sheetNotes,measure,measureBeats,voice)*unitsPerBeat)+'/'+capacity);
+  output.textContent='Measure '+(measure+1)+' · '+voices.join(' · ')+' '+unitLabel;
   for(const button of document.querySelectorAll('#sheet-staff [data-sheet-measure]')){
     const selected=sheetFocusedMeasure!==null&&Number(button.getAttribute('data-sheet-measure'))===measure;
     button.classList.toggle('current-measure',selected);
@@ -1710,6 +1714,7 @@ function updateSheetEditButtons(){
   linkHint.textContent=sheetLinkDraft?'Choose the ending note or select Clear links to cancel.':'';
   updateSheetSymbolTools();
   sheetUpdateMeasureCounter();
+  sheetUpdatePlaybackStartButtons();
 }
 function sheetSelectOrLink(id,fragmentBeat=null){
   if(document.querySelector('#sheet-eraser').checked){
@@ -2069,12 +2074,33 @@ function openRecordingAsSheet(song){
   if(!project){project=sheetProjectFromRecording(song);if(!project.notes.length){document.querySelector('#composer-status').textContent='This recording has no readable note events to place on a staff.';return}if(!saveSheetProjects([project,...projects])){document.querySelector('#composer-status').textContent='Could not create a sheet · browser storage is unavailable.';return}}
   applySheetProject(project);openComposerPage(linked?`Opened the sheet linked to “${song.title}”. The saved recording is unchanged.`:`Created an editable sheet from “${song.title}”. The saved recording is unchanged.`);
 }
+function sheetSelectedPlaybackBeat(mode){
+  if(mode==='note'){
+    const selected=sheetNotes.find(note=>note.id===selectedSheetNoteId);
+    if(!selected)return null;
+    return sheetFocusedBeat??selected.beat;
+  }
+  if(sheetFocusedMeasure===null)return null;
+  const beat=sheetFocusedMeasure*sheetMeasureBeats();
+  return sheetNotes.some(note=>note.beat+note.durationBeats>beat+1e-7)?beat:null;
+}
+function sheetUpdatePlaybackStartButtons(){
+  for(const mode of ['note','measure']){
+    const button=document.querySelector('#sheet-play-from-'+mode);
+    button.disabled=!!sheetPlaybackSession?.preparing||sheetSelectedPlaybackBeat(mode)===null;
+  }
+}
+function sheetPlayFromSelection(mode){
+  const writtenBeat=sheetSelectedPlaybackBeat(mode);
+  if(writtenBeat!==null)startSheetPlayback({writtenBeat});
+}
 function updateSheetTransport(){
   const active=!!sheetPlaybackSession,playing=active&&!sheetPlaybackSession.paused,preparing=active&&sheetPlaybackSession.preparing;
   const play=document.querySelector('#sheet-play');
   play.disabled=playing||preparing;
   play.textContent=active&&sheetPlaybackSession.paused?'▶ Resume sheet':'▶ Play sheet';
   document.querySelector('#sheet-pause').disabled=!playing||preparing;document.querySelector('#sheet-stop').disabled=!active;
+  sheetUpdatePlaybackStartButtons();
 }
 function stopSheetPlayback(message='Stopped'){
   const session=sheetPlaybackSession;if(session){session.timers.forEach(timer=>clearTimeout(timer));session.timers.clear();session.voices.forEach(voice=>stopVoice(voice,true,.025));session.voices.clear();if(session.frame)cancelAnimationFrame(session.frame)}
@@ -2087,7 +2113,7 @@ function sheetIsNoteHighlighted(session,id,start,end,split){
   return !split||(session.writtenBeat>=start-1e-5&&session.writtenBeat<end-1e-5);
 }
 function sheetUpdateFragmentHighlights(session){
-  for(const group of document.querySelectorAll('#sheet-staff .sheet-note')){
+  for(const group of document.querySelectorAll('#sheet-staff .sheet-note[data-sheet-split="true"]')){
     if(group.getAttribute('data-sheet-split')!=='true')continue;
     const start=Number(group.getAttribute('data-sheet-fragment-beat'));
     const end=Number(group.getAttribute('data-sheet-fragment-end'));
@@ -2146,11 +2172,17 @@ function sheetScheduleVoiceEnd(voice,holdSeconds,fade){
     return true;
   }catch{return false}
 }
-function scheduleSheetPlayback(session){
+function scheduleSheetPlayback(session,writtenBeat=null){
   if(!session||session.paused)return;
   const score=sheetResolveNotes(),measureBeats=sheetMeasureBeats();
-  const {notes:resolved,endBeat,measureOrder}=SheetExpression.expandRepeatMeasures(score,measureBeats);
+  const expanded=SheetExpression.expandRepeatMeasures(score,measureBeats);
+  const {notes:resolved,endBeat,measureOrder}=expanded;
   const time=sheetBuildClock(resolved,Number(document.querySelector('#sheet-tempo').value)||100);
+  if(writtenBeat!==null){
+    const startBeat=SheetExpression.playbackBeatForWrittenBeat(expanded,writtenBeat,measureBeats);
+    if(startBeat===null){stopSheetPlayback('There is no music at that position.');return}
+    session.elapsedMs=time(startBeat);
+  }
   const gains=sheetBuildGains(resolved,measureBeats);
   const instrument=sheetInstrument();
   session.highlighted=new Set();
@@ -2221,12 +2253,14 @@ function scheduleSheetPlayback(session){
   sheetAnimatePlayhead(session,measureOrder,measureBeats,time,endBeat);
   schedule(time(endBeat)+120,()=>stopSheetPlayback('Playback complete'));
 }
-function startSheetPlayback({restart=false}={}){
+function startSheetPlayback({restart=false,writtenBeat=null}={}){
   if(!sheetNotes.length){document.querySelector('#sheet-status').textContent='Add at least one note or rest before playing.';return}
-  if(sheetPlaybackSession&&!sheetPlaybackSession.paused&&!restart)return;
-  const resumeFrom=restart?0:(sheetPlaybackSession?.elapsedMs||0);
+  const requestedStart=restart||writtenBeat!==null;
+  if(sheetPlaybackSession&&!sheetPlaybackSession.paused&&!requestedStart)return;
+  const resumeFrom=requestedStart?0:(sheetPlaybackSession?.elapsedMs||0);
+  const cursorBeat=writtenBeat??(restart?0:(sheetPlaybackSession?.writtenBeat??0));
   stopSheetPlayback('Preparing playback…');
-  const session={paused:false,preparing:true,startedAt:performance.now(),elapsedMs:resumeFrom,timers:new Set(),voices:new Set()};
+  const session={paused:false,preparing:true,startedAt:performance.now(),elapsedMs:resumeFrom,writtenBeat:cursorBeat,timers:new Set(),voices:new Set()};
   sheetPlaybackSession=session;
   updateSheetTransport();
   void (async()=>{
@@ -2245,7 +2279,7 @@ function startSheetPlayback({restart=false}={}){
       session.startedAt=performance.now();
       session.preparing=false;
       updateSheetTransport();
-      scheduleSheetPlayback(session);
+      scheduleSheetPlayback(session,writtenBeat);
     }catch(error){
       if(sheetPlaybackSession===session)stopSheetPlayback('Unable to start audio: '+error.message);
     }
@@ -2420,6 +2454,7 @@ function setupSheetMusicEditor(){
     sheetFocusedMeasure=null;sheetFocusedBeat=null;
     sheetNewProject();
   });
+  for(const mode of ['note','measure'])document.querySelector('#sheet-play-from-'+mode).addEventListener('click',()=>sheetPlayFromSelection(mode));
   setupSheetSymbolTools();
   renderSheetStaff();renderSheetProjectList();updateSheetEditButtons();updateSheetTransport();
 }

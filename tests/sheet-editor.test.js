@@ -1053,3 +1053,42 @@ test('the editor extends a finished bar once and prints only measures containing
   const print=run('sheetBuildPrintPages()');
   assert.equal(print.findAll(node=>node.classes.has('sheet-measure-number')).length,2);
 });
+
+test('a dense onset previews at the final engraved coordinate', () => {
+  const editor=createEditor();
+  editor.input('duration',.125);
+  editor.pointer(.125,0,'pointermove');
+  const ghost=editor.svg.querySelector('#sheet-note-preview');
+  assert.equal(ghost.attrs.visibility,'visible');
+  const [x,y]=ghost.attrs.transform.match(/translate\(([^ ]+) ([^)]+)\)/).slice(1).map(Number);
+  editor.pointer(.125,0);
+  const id=editor.notes()[0].id;
+  const head=editor.svg.find(node=>node.dataset.sheetNoteId===id).find(node=>node.classes.has('sheet-notehead'));
+  assert.deepEqual([Number(head.attrs.cx),Number(head.attrs.cy)],[x,y]);
+});
+
+test('saved and reopened scores follow implied rests without saving or sounding them', async () => {
+  const editor=createEditor();
+  editor.pointer(0,0);
+  const before=editor.notes();
+  editor.press('save');
+  const stored=JSON.parse(editor.storage.get(editor.run('sheetProjectsStorageKey')));
+  assert.deepEqual(stored[0].notes,before);
+  const conversion=script.slice(script.indexOf('function rhythmSongFromSheetProject('),script.indexOf('function rhythmSongForId('));
+  editor.run(conversion);
+  const rhythm=editor.run('rhythmSongFromSheetProject(loadSheetProjects()[0])');
+  assert.equal(rhythm.sheetEndBeat,4);
+  assert.deepEqual(Array.from(rhythm.sheetNotes,note=>note.midi),[64]);
+  editor.press('new');
+  editor.control('project-list').find(node=>node.textContent==='Open').fire('click');
+  assert.deepEqual(editor.notes(),before);
+  assert.ok(editor.svg.find(node=>node.classes.has('sheet-implicit-rest')));
+  editor.press('play');
+  await new Promise(resolve=>setImmediate(resolve));
+  editor.advancePlayback(1500);
+  assert.equal(editor.svg.querySelector('#sheet-playhead').attrs.visibility,'visible');
+  assert.ok(editor.run('sheetPlaybackSession.writtenBeat')>2.9);
+  assert.deepEqual(editor.audioEvents.map(({kind,time,midi})=>[kind,time,midi]),[['start',0,64],['stop',500,64]]);
+  editor.advancePlayback();
+  assert.equal(editor.control('current-note').textContent,'Playback complete');
+});

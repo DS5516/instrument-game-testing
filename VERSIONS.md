@@ -1,5 +1,11 @@
 # Instrument Testing Versions
 
+## 0.8.5 — Score layout and entry, round 10 — Score and playback synchronization (2026-12-05)
+
+- Use engraved note fragments to space the editor, preview, and printed score. Keep the original notes and markings in saved compositions.
+- Keep playback and saved Rhythm Mode charts running through the final written bar. Release notes at repeat jumps and keep automatic rests silent.
+- Passed 115 automated checks, including dense note placement, save and reopen, implicit rests, repeat timing, and custom Rhythm Mode charts. Live browser rendering and audible playback could not be verified in this environment.
+
 ## Score layout and entry, round 9 — Notation alignment (2026-12-05)
 
 - Align beams with chord stems and start or end ties and slurs at their actual heads. Give crowded accidentals and dots separate positions shared by the preview and score.

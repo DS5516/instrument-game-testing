@@ -69,7 +69,11 @@
     return group;
   }
 
-  function expandRepeatMeasures(notes, measureBeats) {
+  function endOfWrittenBar(beat, measureBeats) {
+    return Math.max(0, Math.ceil((beat - 1e-7) / measureBeats)) * measureBeats;
+  }
+
+  function expandRepeatMeasures(notes, measureBeats, { completeFinalMeasure = false } = {}) {
     const beatsPerMeasure = Number(measureBeats);
     if (!Number.isFinite(beatsPerMeasure) || beatsPerMeasure <= 0) {
       throw new RangeError('A measure must have a positive beat count.');
@@ -92,6 +96,10 @@
       sourceEndBeat = Math.max(sourceEndBeat, note.beat + duration);
     }
 
+    if (completeFinalMeasure && lastMeasure >= 0) {
+      sourceEndBeat = endOfWrittenBar(sourceEndBeat, beatsPerMeasure);
+      lastMeasure = Math.max(lastMeasure, Math.round(sourceEndBeat / beatsPerMeasure) - 1);
+    }
     const order = [];
     function appendMeasures(start, end, pass = 0) {
       let ending = 0;
@@ -117,6 +125,15 @@
     }
     appendMeasures(repeatStart, lastMeasure);
 
+    // A ringing note may cross an ordinary barline, but it cannot carry into a repeat jump.
+    const cutoffs = [];
+    let nextJump = Infinity;
+    for (let index = order.length - 1; index >= 0; index -= 1) {
+      if (index + 1 < order.length && order[index + 1] !== order[index] + 1) {
+        nextJump = (index + 1) * beatsPerMeasure;
+      }
+      cutoffs[index] = nextJump;
+    }
     const expanded = [];
     const passages = [];
     let passage;
@@ -134,9 +151,12 @@
 
       for (const note of measures.get(index)?.notes || []) {
         const occurrence = { ...note, id: `${note.id}@${expanded.length}`, sourceId: note.id, beat: note.beat + offset };
+        if (Number.isFinite(note.durationBeats)) {
+          occurrence.durationBeats = Math.min(note.durationBeats, cutoffs[playbackIndex] - occurrence.beat);
+          endBeat = Math.max(endBeat, occurrence.beat + occurrence.durationBeats);
+        }
         expanded.push(occurrence);
         if (note.id !== undefined) passage.set(note.id, occurrence);
-        if (Number.isFinite(note.durationBeats)) endBeat = Math.max(endBeat, occurrence.beat + note.durationBeats);
       }
     });
 
@@ -229,5 +249,5 @@
     return { start: start / buffer.sampleRate, end: end / buffer.sampleRate };
   }
 
-  return { articulations, articulationTiming, renderArticulation, expandRepeatMeasures, playbackBeatForWrittenBeat, playbackSegments, sustainLoopForSample };
+  return { articulations, articulationTiming, renderArticulation, endOfWrittenBar, expandRepeatMeasures, playbackBeatForWrittenBeat, playbackSegments, sustainLoopForSample };
 });

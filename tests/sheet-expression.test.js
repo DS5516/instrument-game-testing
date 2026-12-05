@@ -2,6 +2,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { articulations, articulationTiming, renderArticulation, expandRepeatMeasures, playbackSegments, sustainLoopForSample } = require('../outputs/sheet-expression.js');
 
+test('playback accounts for final implied rests and cuts off held notes at repeat jumps', () => {
+  const notes = [{ id: 'crossing', beat: 3.5, durationBeats: 1, repeatEnd: true }];
+  const playback = expandRepeatMeasures(notes, 4, { completeFinalMeasure: true });
+  assert.deepEqual(playback.measureOrder, [0, 0, 1]);
+  assert.deepEqual(playback.notes.map(note => [note.beat, note.durationBeats]), [[3.5, .5], [7.5, 1]]);
+  assert.equal(playback.endBeat, 12);
+  assert.equal(notes[0].durationBeats, 1);
+});
+
 test('a monophonic performance chooses one chord tone and releases before the next attack', () => {
   const chains = [
     {start:0,end:2,members:[{midi:60,voice:2}]},

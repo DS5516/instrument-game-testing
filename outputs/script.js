@@ -861,7 +861,7 @@ function unlockAchievement(id){
 function recordPlayerAction(instrument){
   if(!playerProgress.stats.instrumentsUsed.includes(instrument))playerProgress.stats.instrumentsUsed.push(instrument);if(!playerProgress.settings.tutorialSeen){playerProgress.settings.tutorialSeen=true;document.querySelector('#first-play-tutorial')?.classList.add('hidden')}updateDailyChallengeProgress(instrument);savePlayerProgress();unlockAchievement('first-note');if(playerProgress.stats.instrumentsUsed.length>=5)unlockAchievement('instrument-explorer');
 }
-function rhythmSongTotalBeats(song){return song?.sheetNotes?Math.max(0,...song.sheetNotes.map(note=>note.beat+(note.durationBeats||0))):song.pattern.length*song.step}
+function rhythmSongTotalBeats(song){return song?.sheetNotes?(song.sheetEndBeat??Math.max(0,...song.sheetNotes.map(note=>note.beat+(note.durationBeats||0)))):song.pattern.length*song.step}
 function niceLength(song){const seconds=Math.round(rhythmSongTotalBeats(song)*60/song.bpm);return `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`}
 function renderAchievements(){
   const list=document.querySelector('#achievements-list');if(!list)return;list.replaceChildren();achievementCatalog.forEach(item=>{const unlocked=!!playerProgress.achievements[item.id],card=document.createElement('article');card.className=`achievement-card${unlocked?' unlocked':''}`;const mark=document.createElement('span');mark.className='achievement-mark';mark.textContent=unlocked?'♪':'○';const copy=document.createElement('div'),title=document.createElement('strong'),description=document.createElement('p');title.textContent=item.name;description.textContent=item.description;copy.append(title,description);const state=document.createElement('small');state.textContent=unlocked?'Unlocked':'Locked';card.append(mark,copy,state);list.append(card)})
@@ -1306,7 +1306,7 @@ function sheetResolveNotes(notes=sheetNotes,settings={}){
   }
   return resolved;
 }
-let sheetRenderedLayout=null;
+let sheetRenderedLayout=null,sheetRenderedEngraving=[];
 function sheetMeasureEngraving(notes,measureBeats,left,measuresPerSystem,measureWidth,measureCount){
   const onsets=new Map();
   for(const note of notes){
@@ -1334,7 +1334,7 @@ function sheetMeasureEngraving(notes,measureBeats,left,measuresPerSystem,measure
   }
   return {boxes,systemRight,width:Math.max(left,...systemRight)+24};
 }
-function sheetStaffGeometry(notes=sheetNotes,previousLayout=null){
+function sheetStaffGeometry(notes=sheetNotes,previousLayout=null,engraved=notes){
   const steps=notes.filter(note=>!note.rest).map(note=>Number(note.step)||0);
   const minStep=Math.min(previousLayout?.minStep??-6,...steps),maxStep=Math.max(previousLayout?.maxStep??14,...steps);
   const top=116+(maxStep-14)*sheetStaffStepHeight,bottom=top+4*sheetStaffLineSpacing;
@@ -1350,7 +1350,7 @@ function sheetStaffGeometry(notes=sheetNotes,previousLayout=null){
   const lastMeasure=notes.reduce((max,note)=>Math.max(max,Math.floor((note.beat+1e-7)/measureBeats),Math.ceil((note.beat+note.durationBeats-1e-7)/measureBeats)-1),0);
   const measureCount=Math.max(2,lastMeasure+2);
   const systemCount=Math.ceil(measureCount/measuresPerSystem);
-  const horizontal=sheetMeasureEngraving(notes,measureBeats,left,measuresPerSystem,measureWidth,measureCount);
+  const horizontal=sheetMeasureEngraving(engraved,measureBeats,left,measuresPerSystem,measureWidth,measureCount);
   return {top,bottom,height,minStep,maxStep,stepHeight:sheetStaffStepHeight,lineSpacing:sheetStaffLineSpacing,left,signatureX,measureWidth,measureBeats,zoom,measuresPerSystem,systemCount,measureCount,
     ...horizontal};
 }
@@ -1530,13 +1530,6 @@ function sheetSnapLocal(local,layout,voice=Number(document.querySelector('#sheet
   }
   return {x:sheetBeatToX(beat,layout),beat,step};
 }
-function sheetPreviewLabel(position){
-  const preview={...position,id:position.excludeId||'sheet-preview'};
-  const notes=position.excludeId?sheetNotes.filter(item=>item.id!==position.excludeId):sheetNotes;
-  const note=sheetResolveNotes([...notes,preview]).find(item=>item.id===preview.id);
-  if(note&&!note.rest&&sheetInstrument()==='drums')return sheetDrumLabel(sheetDrumPartForMidi(note.midi));
-  return note?.label||'';
-}
 function sheetLabelPlacement(x,label,dots,width){
   const labelWidth=Math.max(24,label.length*6+8),rightX=x+12+dots*7;
   return {x:rightX+labelWidth<=width-6?rightX:Math.max(6,x-22-labelWidth),width:labelWidth};
@@ -1544,27 +1537,28 @@ function sheetLabelPlacement(x,label,dots,width){
 function updateSheetPreview(position){
   const svg=document.querySelector('#sheet-staff'),group=svg?.querySelector('#sheet-note-preview');if(!group)return;
   if(!position){group.setAttribute('visibility','hidden');return}
-  const layout=sheetDisplayLayout(),moving=sheetNotes.find(note=>note.id===position.excludeId);
+  const displayed=sheetDisplayLayout(),moving=sheetNotes.find(note=>note.id===position.excludeId);
   const preview=moving?{...moving,...position}:sheetEntryAt(position);
   if(!moving&&sheetPlacementConflict(preview)){group.setAttribute('visibility','hidden');return}
+  const previewId=moving?.id||'sheet-ghost';
+  const notes=[...sheetNotes.filter(note=>!moving||note.id!==moving.id),{...preview,id:previewId}];
+  const resolved=sheetResolveNotes(notes).find(note=>note.id===previewId);
+  const pieces=sheetEngravedNotes([resolved],displayed.measureBeats);
+  const [piece]=pieces;
+  const engraving=sheetRenderedEngraving.filter(note=>!moving||(note.sourceId||note.id)!==moving.id).concat(pieces);
+  const layout=sheetStaffGeometry(notes,displayed,engraving);
   const step=preview.rest?(preview.voice===2?2:4):preview.step;
-  const y=sheetStepToY(step,layout)+sheetBeatSystem(preview.beat,layout)*layout.height;
-  const previewId='sheet-ghost',row=sheetBeatSystem(preview.beat,layout);
-  const rowStart=row*layout.measuresPerSystem*layout.measureBeats;
-  const rowEnd=rowStart+layout.measuresPerSystem*layout.measureBeats;
-  const rowNotes=sheetNotes.filter(note=>note.id!==position.excludeId&&note.beat<rowEnd&&note.beat+note.durationBeats>rowStart);
-  const engraved=sheetEngravedNotes([...rowNotes,{...preview,id:previewId}],layout.measureBeats)
-    .filter(note=>sheetBeatSystem(note.beat,layout)===row);
-  const {headOffsets,decorations}=sheetRowNotation(engraved,layout);
-  const piece=engraved.find(note=>note.id===previewId);
-  if(!piece){group.setAttribute('visibility','hidden');return}
-  const x=sheetBeatToX(preview.beat,layout)+(headOffsets.get(previewId)||0),label=sheetPreviewLabel(preview);
+  const row=sheetBeatSystem(preview.beat,layout),y=sheetStepToY(step,layout)+row*layout.height;
+  const rowNotes=engraving.filter(note=>sheetBeatSystem(note.beat,layout)===row).sort((a,b)=>a.beat-b.beat||a.step-b.step);
+  const {headOffsets,decorations}=sheetRowNotation(rowNotes,layout);
+  const x=sheetBeatToX(preview.beat,layout)+(headOffsets.get(previewId)||0);
+  const label=!resolved.rest&&sheetInstrument()==='drums'?sheetDrumLabel(sheetDrumPartForMidi(resolved.midi)):resolved.label;
   group.setAttribute('transform',`translate(${x} ${y})`);
   group.setAttribute('visibility','visible');
   group.replaceChildren();
   const decoration=decorations.get(previewId);
   sheetRenderNoteSymbols(group,piece,0,0,step,layout,decoration);
-  const labelPosition=sheetLabelPlacement(x+(decoration?.dotDx??14)-14,label,sheetReadNoteValue(piece).dots,layout.width);
+  const labelPosition=sheetLabelPlacement(x+(decoration?.dotDx??14)-14,label,sheetReadNoteValue(piece).dots,sheetSystemRight(row,layout)+24);
   group.append(sheetSvgElement('text',{x:labelPosition.x-x+4,y:3,class:'sheet-note-label'},label));
 }
 function sheetRenderNoteSymbols(group,note,x,y,step,layout,decoration){
@@ -1830,17 +1824,24 @@ function sheetRenderImplicitRests(svg,rests,layout,row,interactive){
   }
   return rowRests;
 }
+function sheetScoreForEngraving(){
+  const resolved=sheetResolveNotes(),measureBeats=sheetMeasureBeats();
+  return {
+    engraved:sheetEngravedNotes(resolved,measureBeats),
+    marks:sheetMeasureMarks(resolved,measureBeats),
+    implicitRests:sheetImplicitRests(resolved,sheetTimeSignature()),
+  };
+}
 function renderSheetStaff({resetPitchRange=false}={}){
   const svg=document.querySelector('#sheet-staff');if(!svg)return;
   sheetUpdateEntryOctaveControls();
   const focusedNoteId=document.activeElement?.closest?.('[data-sheet-note-id]')?.dataset.sheetNoteId;
   sheetRenderedClef=sheetClef();
-  const layout=sheetStaffGeometry(sheetNotes,resetPitchRange?null:sheetRenderedLayout);
+  const {engraved,marks,implicitRests}=sheetScoreForEngraving();
+  const layout=sheetStaffGeometry(sheetNotes,resetPitchRange?null:sheetRenderedLayout,engraved);
   sheetRenderedLayout=layout;
+  sheetRenderedEngraving=engraved;
   const {width,height,systemCount,zoom}=layout;
-  const resolved=sheetResolveNotes(),marks=sheetMeasureMarks(resolved,layout.measureBeats);
-  const engraved=sheetEngravedNotes(resolved,layout.measureBeats);
-  const implicitRests=sheetImplicitRests(resolved,sheetTimeSignature());
   svg.replaceChildren();
   svg.setAttribute('viewBox',`0 0 ${width} ${height*systemCount}`);
   svg.setAttribute('width',width*zoom);
@@ -2332,6 +2333,9 @@ function sheetPaste(){
 function isReadableSheetProject(project){
   return !!(project&&typeof project.id==='string'&&Array.isArray(project.notes)&&Object.hasOwn(info,project.instrument));
 }
+function sheetSavedMeter(value){
+  return typeof value==='string'&&/^(?:[1-9]|1[0-2])\/(?:2|4|8|16)$/.test(value)?value:'4/4';
+}
 function readSheetProjectStore(){
   const saved=JSON.parse(localStorage.getItem(sheetProjectsStorageKey)??'[]');
   if(!Array.isArray(saved))throw new Error('Saved sheet data is not a list.');
@@ -2373,7 +2377,7 @@ function applySheetProject(project){
   sheetEntryOctaveOverride=null;
   document.querySelector('#sheet-title').value=project.title||'Untitled song';document.querySelector('#sheet-composer-name').value=project.composer||'';document.querySelector('#sheet-instrument').value=info[project.instrument]?project.instrument:'piano';document.querySelector('#sheet-tempo').value=String(Math.max(20,Math.min(300,Number(project.bpm)||100)));document.querySelector('#sheet-tempo-value').textContent=document.querySelector('#sheet-tempo').value+' BPM';document.querySelector('#sheet-clef').value=project.clef==='bass'?'bass':'treble';document.querySelector('#sheet-key-signature').value=sheetKeySignatureCounts[project.keySignature]!==undefined?project.keySignature:'C';document.querySelector('#sheet-place-rest').checked=false;document.querySelector('#sheet-accidental').disabled=false;
   const meter=document.querySelector('#sheet-time-signature');
-  const signature=/^(?:[1-9]|1[0-2])\/(?:2|4|8|16)$/.test(project.timeSignature)?project.timeSignature:'4/4';
+  const signature=sheetSavedMeter(project.timeSignature);
   if(!Array.from(meter.options).some(option=>option.value===signature))meter.add(new Option(signature,signature));
   meter.value=signature;
   document.querySelector('#sheet-duration').value='1';document.querySelector('#sheet-dots').value='0';document.querySelector('#sheet-triplet').checked=false;
@@ -2413,14 +2417,12 @@ async function sheetImportMusicXML(file){
 }
 function sheetBuildPrintPages(){
   const base=sheetStaffGeometry();
+  const {engraved,marks,implicitRests}=sheetScoreForEngraving();
   const measuresPerSystem=Math.max(1,Math.min(4,Math.floor((940-base.left-24)/base.measureWidth)));
   const scoreMeasures=Math.max(1,...sheetNotes.map(note=>Math.ceil((note.beat+note.durationBeats-1e-7)/base.measureBeats)));
   const systemLimit=Math.ceil(scoreMeasures/measuresPerSystem);
-  const horizontal=sheetMeasureEngraving(sheetNotes,base.measureBeats,base.left,measuresPerSystem,base.measureWidth,scoreMeasures);
+  const horizontal=sheetMeasureEngraving(engraved,base.measureBeats,base.left,measuresPerSystem,base.measureWidth,scoreMeasures);
   const layout={...base,measuresPerSystem,measureCount:scoreMeasures,...horizontal};
-  const notes=sheetResolveNotes(),marks=sheetMeasureMarks(notes,layout.measureBeats);
-  const engraved=sheetEngravedNotes(notes,layout.measureBeats);
-  const implicitRests=sheetImplicitRests(notes,sheetTimeSignature());
   const pages=document.createElement('section');
   pages.id='sheet-print-preview';
   for(let row=0;row<systemLimit;row++){
@@ -2656,7 +2658,7 @@ function sheetScheduleVoiceEnd(voice,holdSeconds,fade){
 function scheduleSheetPlayback(session,writtenBeat=null){
   if(!session||session.paused)return;
   const score=sheetResolveNotes(),measureBeats=sheetMeasureBeats();
-  const expanded=SheetExpression.expandRepeatMeasures(score,measureBeats);
+  const expanded=SheetExpression.expandRepeatMeasures(score,measureBeats,{completeFinalMeasure:true});
   const {notes:resolved,endBeat,measureOrder}=expanded;
   const time=sheetBuildClock(resolved,Number(document.querySelector('#sheet-tempo').value)||100);
   if(writtenBeat!==null){
@@ -2942,6 +2944,8 @@ function setupSheetMusicEditor(){
     document.querySelector('#sheet-voice').value='1';
     sheetRenderedLayout=null;
     sheetPreviewClientPoint=null;
+    sheetDragState=null;
+    sheetReleaseClick=null;
     sheetFocusedMeasure=null;sheetFocusedBeat=null;
     sheetEntryOctaveOverride=null;
     sheetNewProject();
@@ -2978,8 +2982,12 @@ function openLevelsPage(){if(composerSession?.recording){composerSession=null;do
 function handleChooserBack(){if(appFlow==='rhythm-picked'){openRhythmPage();return}if(appFlow==='level'){openLevelsPage();return}showMainMenu()}
 function showMainMenu(){if(composerSession?.recording){composerSession=null;document.querySelector('#composer-toolbar').classList.add('hidden')}stopRhythmGame('');stopPlayback();appFlow='free';selectedLevelNumber=null;selectedRhythmSongId=null;selectedSong=null;player.classList.add('hidden');player.classList.remove('rhythm-playing');player.removeAttribute('data-instrument');welcome.classList.add('hidden');hideHomeSubpages();document.querySelector('#song-picker').classList.add('hidden');rhythmPanel.classList.add('hidden');document.querySelector('#results-panel').classList.add('hidden');document.querySelector('#stage').classList.remove('rhythm-active');chooser.classList.remove('hidden');document.querySelector('#chooser-back').hidden=true;setPrimaryTab('play');window.scrollTo({top:0,behavior:'smooth'})}
 function rhythmSongFromSheetProject(project){
-  const sheetNotes=sheetResolveNotes(project.notes,{clef:project.clef,keySignature:project.keySignature,timeSignature:project.timeSignature});
-  return {id:'sheet:'+project.id,sheetProjectId:project.id,sheetInstrument:project.instrument,name:project.title,bpm:Number(project.bpm)||100,difficulty:'Custom',step:.25,pattern:[],chords:[],description:`Your sheet · ${info[project.instrument]?.name||'instrument'} · ${sheetNotes.filter(note=>!note.rest).length} playable notes`,sheetNotes};
+  const timeSignature=sheetSavedMeter(project.timeSignature),clef=project.clef==='bass'?'bass':'treble';
+  const keySignature=Object.hasOwn(sheetKeySignatureCounts,project.keySignature)?project.keySignature:'C';
+  const sheetNotes=sheetResolveNotes(project.notes,{clef,keySignature,timeSignature});
+  const [count,unit]=timeSignature.split('/').map(Number);
+  const sheetEndBeat=SheetExpression.endOfWrittenBar(Math.max(0,...sheetNotes.map(note=>note.beat+note.durationBeats)),count*4/unit);
+  return {id:'sheet:'+project.id,sheetProjectId:project.id,sheetInstrument:project.instrument,name:project.title,bpm:Number(project.bpm)||100,difficulty:'Custom',step:.25,pattern:[],chords:[],description:`Your sheet · ${info[project.instrument]?.name||'instrument'} · ${sheetNotes.filter(note=>!note.rest).length} playable notes`,sheetNotes,sheetEndBeat};
 }
 function rhythmSongForId(id){
   if(typeof id==='string'&&id.startsWith('sheet:')){const project=loadSheetProjects().find(item=>`sheet:${item.id}`===id);return project?rhythmSongFromSheetProject(project):null}

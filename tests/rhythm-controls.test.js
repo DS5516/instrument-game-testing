@@ -158,6 +158,7 @@ test('a saved sheet still creates Rhythm Mode lanes at the written beats', () =>
   const app=buildHarness();
   const state=app.start('clarinet',[],{
     sheetInstrument:'clarinet',
+    sheetEndBeat:4,
     sheetNotes:[
       {beat:0,durationBeats:1,midi:60,letter:'C'},
       {beat:1,durationBeats:1,rest:true},
@@ -166,7 +167,7 @@ test('a saved sheet still creates Rhythm Mode lanes at the written beats', () =>
   });
   assert.deepEqual(Array.from(state.lanes),[58,62]);
   assert.deepEqual(Array.from(state.events,event=>event.beat),[0,2]);
-  assert.equal(state.totalBeats,3);
+  assert.equal(state.totalBeats,4);
 });
 
 test('leaving Rhythm Mode returns keyboard input to the Free Play piano', () => {

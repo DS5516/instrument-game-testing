@@ -17,7 +17,7 @@ const frequency=midi=>440*2**((midi-69)/12);
 const sampleCache=new Map(),instrumentBuffers={},loadPromises={},pendingNotes={},pendingDrums=[],loadingInstruments=new Set();
 const sampleAnchors={
   piano:Array.from({length:8},(_,oct)=>[21+oct*12,24+oct*12,27+oct*12,30+oct*12]).flat().concat(108).filter(midi=>midi<=108),
-  guitar:[38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,64,65,66,67,68,69,70,71,72,73,74,76,77,79],
+  guitar:[38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,64,65,66,67,68,69,70,71,72,73,74],
   violin:[55,57,60,64,67,69,72,76,79,81,84,88,91,93,96],
   flute:[60,64,69,72,76,81,84,88,93,96],
   clarinet:[50,53,58,62,65,70,74,77,82,86,90]
@@ -29,6 +29,7 @@ const sampleRoots={
   flute:'https://nbrosowsky.github.io/tonejs-instruments/samples/flute/',
   clarinet:'https://nbrosowsky.github.io/tonejs-instruments/samples/clarinet/'
 };
+const sampleShiftLimits={piano:12,guitar:7,violin:7,flute:7,clarinet:3};
 const drumUrls={
   bass:'https://tonejs.github.io/audio/drum-samples/acoustic-kit/kick.mp3',
   snare:'https://tonejs.github.io/audio/drum-samples/acoustic-kit/snare.mp3',
@@ -90,7 +91,10 @@ function stopPlayback(){stopComposerPlayback();stopSheetPlayback();for(const [in
   if(!sampleCache.has(url)){const request=(async()=>{const response=await fetch(url,{mode:'cors',cache:'force-cache'});if(!response.ok)throw new Error(`Sample request failed (${response.status}): ${url}`);return audio.decodeAudioData(await response.arrayBuffer())})();sampleCache.set(url,request);request.catch(()=>{if(sampleCache.get(url)===request)sampleCache.delete(url)})}
   return sampleCache.get(url);
 }
-function urlForNote(instrument,midi){return `${sampleRoots[instrument]}${fileNote(midi)}.mp3`}
+function urlForNote(instrument,midi){
+  if(instrument==='piano'&&midi===21)return 'https://tonejs.github.io/audio/salamander/A0.mp3';
+  return `${sampleRoots[instrument]}${fileNote(midi)}.mp3`;
+}
 function flushPendingNotes(instrument){
   const pending=pendingNotes[instrument];if(!pending?.length||loadingInstruments.has(instrument))return;delete pendingNotes[instrument];for(const note of pending)if(!note.stopped)note.actual=playInstrumentNote(instrument,note.midi,note.level,note.control,false);
 }async function loadInstrument(instrument){
@@ -98,7 +102,7 @@ function flushPendingNotes(instrument){
   loadPromises[instrument]=(async()=>{
     await ensureAudioReady();
     const anchors=instrument==='drums'?Object.entries(drumUrls).map(([part,url])=>[part,url]):sampleAnchors[instrument].map(midi=>[midi,urlForNote(instrument,midi)]);
-    const buffers=new Map();instrumentBuffers[instrument]=buffers;loadingInstruments.add(instrument);const preferred={piano:[48,60,72,84,96],guitar:[40,45,52,57,64,69],violin:[55,64,72,81,91],flute:[60,72,84,96],clarinet:[50,58,65,74,82,90]},primary=instrument==='drums'?anchors:preferred[instrument].map(midi=>anchors.find(([key])=>key===midi)).filter(Boolean);
+    const buffers=new Map();instrumentBuffers[instrument]=buffers;loadingInstruments.add(instrument);const preferred={piano:[21,48,60,72,84,96],guitar:[40,45,52,57,64,69],violin:[55,64,72,81,91],flute:[60,72,84,96],clarinet:[50,58,65,74,82,90]},primary=instrument==='drums'?anchors:preferred[instrument].map(midi=>anchors.find(([key])=>key===midi)).filter(Boolean);
     const loadBatch=async(batch)=>{const results=await Promise.allSettled(batch.map(async([key,url])=>[key,await loadBuffer(url)]));let failed=0;results.forEach(result=>{if(result.status==='fulfilled')buffers.set(...result.value);else{failed++;console.warn('Instrument sample unavailable',result.reason)}});return failed};
     const primaryFailed=await loadBatch(primary);loadingInstruments.delete(instrument);flushPendingNotes(instrument);
     if(player.dataset.instrument===instrument){document.querySelector('#sound-caption').textContent=primaryFailed?`${info[instrument].caption} · backup tone ready; samples loading`:'Quick samples ready · loading the full range';if(primaryFailed)setAudioStatus('fallback','Audio enabled · backup instrument sound active')}
@@ -107,7 +111,18 @@ function flushPendingNotes(instrument){
   })();
   return loadPromises[instrument];
 }
-function nearestAnchor(instrument,midi){const loaded=instrumentBuffers[instrument];const available=loaded?.size?sampleAnchors[instrument].filter(candidate=>loaded.has(candidate)):sampleAnchors[instrument];return available.reduce((best,candidate)=>Math.abs(candidate-midi)<Math.abs(best-midi)?candidate:best,available[0])}
+function sampleForNote(instrument,midi){
+  const loaded=instrumentBuffers[instrument];
+  if(!loaded?.size)return null;
+  let anchor=null,distance=Infinity;
+  for(const candidate of sampleAnchors[instrument]||[]){
+    const gap=Math.abs(midi-candidate);
+    if(loaded.has(candidate)&&gap<distance){anchor=candidate;distance=gap}
+  }
+  // Shifting a distant sample changes its attack and length too much. The built-in tone plays the requested MIDI pitch directly.
+  if(anchor===null||distance>sampleShiftLimits[instrument])return null;
+  return {anchor,buffer:loaded.get(anchor),rate:2**((midi-anchor)/12)};
+}
 function playBuffer(buffer,rate=1,level=.24,instrument=null,startAt=null,loop=null){
   const ctx=initAudio();if(!ctx||!buffer)return null;
   const source=track(ctx.createBufferSource(),instrument),gain=ctx.createGain(),toneNodes=[];source.buffer=buffer;source.playbackRate.value=rate;gain.gain.value=level*(instrument==='clarinet'?1.5:1);source.connect(gain);
@@ -143,7 +158,11 @@ function playFallbackDrum(part,level=.38){
   const voice=registerFallbackVoice(sources,envelope,'drums',nodes);sources.forEach(source=>source.addEventListener('ended',()=>{try{source.disconnect()}catch{}},{once:true}));return voice;
 }
 function playBackingNote(instrument,midi,duration){
-  const buffers=instrumentBuffers[instrument],anchor=buffers?.size?nearestAnchor(instrument,midi):null,buffer=anchor===null?null:buffers.get(anchor);let voice=buffer?playBuffer(buffer,2**((midi-anchor)/12),.085,instrument):playFallbackNote(instrument,midi,.13,duration);if(voice&&buffer)window.setTimeout(()=>stopVoice(voice,false,.14),duration*1000);return voice;
+  const sample=sampleForNote(instrument,midi);
+  if(!sample)return playFallbackNote(instrument,midi,.13,duration);
+  const voice=playBuffer(sample.buffer,sample.rate,.085,instrument);
+  if(voice)window.setTimeout(()=>stopVoice(voice,false,.14),duration*1000);
+  return voice;
 }
 function playBackingDrum(part){const buffer=instrumentBuffers.drums?.get(part);return buffer?playBuffer(buffer,1,.16):playFallbackDrum(part,.18)}
 function playMetronomeClick(accent=false){const ctx=initAudio();if(!ctx||!master)return null;const now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(accent?1450:1050,now);gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(accent?0.13:0.085,now+.003);gain.gain.exponentialRampToValueAtTime(.0001,now+.055);osc.connect(gain);gain.connect(master);const voice=registerFallbackVoice([osc],gain,'metronome');osc.start(now);osc.stop(now+.06);return voice}
@@ -168,11 +187,12 @@ function queuePendingNote(instrument,targetMidi,level,control,monophonic){
   showNoteInfo(instrument,targetMidi,control||`Note ${instrument==='clarinet'?pitchName(targetMidi+2):pitchName(targetMidi)}`);
   const finishRhythmVoice=voice=>{if(voice){rememberFeedbackVoice(voice,instrument,targetMidi);if(compositionEvent){voice.composerEvent=compositionEvent;voice.composerStartedAt=audio?.currentTime||0;voice.composerBpm=composerSession?.bpm||120}}const state=rhythmState;if(voice&&state?.instrument===instrument){const slotDuration=(state.stepBeats||.5)*60/(state.bpm||selectedSong?.bpm||120)*.9,duration=instrument==='clarinet'?Math.max(.42,slotDuration):slotDuration;window.setTimeout(()=>stopVoice(voice),duration*1000)}return voice};
   const fallback=()=>finishRhythmVoice(playFallbackNote(instrument,targetMidi,level,null,holdSeconds));
-  const buffers=instrumentBuffers[instrument];
-  if(!buffers?.size){document.querySelector('#sound-caption').textContent=`${info[instrument].caption} · built-in ${instrument} sound`;return fallback()}
-  const anchor=nearestAnchor(instrument,targetMidi);if(instrument==='clarinet'&&Math.abs(targetMidi-anchor)>3){document.querySelector('#sound-caption').textContent=`Using built-in clarinet tone for ${pitchName(targetMidi)}`;return fallback()}const buffer=buffers.get(anchor);
-  if(!buffer){document.querySelector('#sound-caption').textContent=`Using built-in ${instrument} sound for ${pitchName(targetMidi)}`;return fallback()}
-  const rate=2**((targetMidi-anchor)/12);
+  const sample=sampleForNote(instrument,targetMidi);
+  if(!sample){
+    document.querySelector('#sound-caption').textContent=`Using built-in ${instrument} sound for ${pitchName(targetMidi)}`;
+    return fallback();
+  }
+  const {anchor,buffer,rate}=sample;
   const sustained=instrument==='violin'||monophonic;
   const loop=sustained&&holdSeconds>0?SheetExpression.sustainLoopForSample(buffer,rate,holdSeconds,anchor):null;
   if(sustained&&holdSeconds>buffer.duration/rate&&!loop){

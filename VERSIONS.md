@@ -1,5 +1,11 @@
 # Instrument Testing Versions
 
+## Measure and playback improvements, round 3 — Instrument samples (2026-12-05)
+
+- Replaced the missing piano A0 file with the matching Salamander recording and added credit. Removed three invalid guitar sample URLs while keeping their pitches playable.
+- Use the pitch ratio for nearby loaded recordings and a tone at the requested pitch when a recording is missing or too far away. This applies to direct play, score playback, and backing notes.
+- Checked all 116 original URLs with ranged GET requests. Four returned 404. All 113 resulting URLs returned valid audio headers and allowed requests from GitHub Pages. Automated checks covered A0 selection, pitch ratios, and fallback. Listening in a live browser was not verified.
+
 ## Measure and playback improvements, round 2 — Beat counter (2026-12-05)
 
 - Show the beats occupied in each voice for the current measure. Chords count once and notes crossing a barline contribute only the portion inside that measure.

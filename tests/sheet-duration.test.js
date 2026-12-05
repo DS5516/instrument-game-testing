@@ -13,6 +13,7 @@ const editor = vm.runInContext(source.slice(start, end) + `
   ({sheetNoteValue, sheetReadNoteValue, sheetNoteValueLabel, sheetFlagCount,
     sheetSnapPoint, sheetStaffGeometry, sheetBeatToX, sheetBeamGroups, sheetPlaybackChains, sheetResolveNotes,
     sheetRenderBeams, sheetRenderLinks, sheetRenderTriplets, sheetChordLayout, sheetTripletGroups, sheetBuildClock, sheetBuildGains, sheetCanMoveTo,
+    sheetRowNotation, sheetRenderNoteSymbols,
     setNotes(notes) { sheetNotes = notes; }})
 `, context);
 
@@ -142,6 +143,57 @@ test('a chord stem reaches every notehead before it meets the beam', () => {
   const stems = editor.sheetRenderBeams({ append() {} }, [[notes[0], notes[2]]], layout, false, chordStems);
   assert.equal(stems.get('low').startY, 162);
   assert.equal(stems.get('low').y, 56);
+});
+
+test('adjacent chord accidentals and dots have separate engraved positions', () => {
+  const layout = { bottom: 142, stepHeight: 10, left: 210, measureWidth: 220, measureBeats: 4 };
+  context.document = { createElementNS: () => ({
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
+  }) };
+  const notes = [
+    { id: 'line', beat: 0, step: 0, baseBeats: 1, dots: 2, durationBeats: 1.75, accidental: 'sharp' },
+    { id: 'space', beat: 0, step: 1, baseBeats: 1, dots: 2, durationBeats: 1.75, accidental: 'flat' },
+  ];
+  const { headOffsets, decorations } = editor.sheetRowNotation(notes, layout, '4/4');
+  const rendered = notes.map(note => {
+    const nodes = [];
+    const x = 100 + headOffsets.get(note.id), y = layout.bottom - note.step * layout.stepHeight;
+    editor.sheetRenderNoteSymbols({ append: node => nodes.push(node) }, note, x, y, note.step, layout, decorations.get(note.id));
+    return nodes;
+  });
+  const shape = (nodes, kind) => nodes.filter(node => node.attributes.class === kind);
+  const accidentals = rendered.map(nodes => shape(nodes, 'sheet-accidental-symbol')[0].attributes);
+  assert.ok(accidentals.every(sign => sign['text-anchor'] === 'end' && Number(sign.x) <= 88));
+  assert.equal(Math.abs(Number(accidentals[0].x) - Number(accidentals[1].x)), 11);
+  const dots = rendered.map(nodes => shape(nodes, 'sheet-augmentation-dot').map(dot => dot.attributes));
+  assert.deepEqual(dots.map(pair => pair.map(dot => Number(dot.cx))), [[129, 136], [129, 136]]);
+  assert.deepEqual(dots.map(pair => pair.map(dot => Number(dot.cy))), [[152, 152], [132, 132]]);
+});
+
+test('beamed chords share a stem side and links start and end at displaced noteheads', () => {
+  const layout = { bottom: 142, stepHeight: 10, left: 210, measureWidth: 220, measureBeats: 4 };
+  context.document = { createElementNS: () => ({
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
+  }) };
+  const notes = [
+    { id: 'low', beat: 0, step: 0, durationBeats: .5 },
+    { id: 'low-adjacent', beat: 0, step: 1, durationBeats: .5, slurTo: 'high-adjacent' },
+    { id: 'high', beat: .5, step: 6, durationBeats: .5 },
+    { id: 'high-adjacent', beat: .5, step: 7, durationBeats: .5 },
+  ];
+  const { headOffsets, chordStems, beams, hasTwoVoices } = editor.sheetRowNotation(notes, layout, '4/4');
+  assert.equal(beams.length, 1);
+  assert.deepEqual(['low', 'low-adjacent', 'high', 'high-adjacent'].map(id => headOffsets.get(id)), [0, 15, 0, 15]);
+  const stems = editor.sheetRenderBeams({ append() {} }, beams, layout, hasTwoVoices, chordStems);
+  assert.ok([...stems.values()].every(stem => stem.direction === 1));
+  assert.equal(stems.get('high-adjacent').startY, layout.bottom - 60);
+  const paths = [];
+  editor.sheetRenderLinks({ append: node => paths.push(node) }, notes, layout, 0, headOffsets);
+  const curve = paths[0].attributes.d;
+  assert.match(curve, new RegExp('^M ' + (editor.sheetBeatToX(0, layout) + 15 + 7) + ' '));
+  assert.match(curve, new RegExp(', ' + (editor.sheetBeatToX(.5, layout) + 15 - 7) + ' '));
 });
 
 test('flags follow the written value independently of the dots', () => {

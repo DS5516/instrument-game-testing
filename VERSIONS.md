@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Score layout and entry, round 9 — Notation alignment (2026-12-05)
+
+- Align beams with chord stems and start or end ties and slurs at their actual heads. Give crowded accidentals and dots separate positions shared by the preview and score.
+- Passed 112 automated checks, including beam and stem alignment, chord accidentals and dots, and link endpoints.
+
 ## Score layout and entry, round 8 — Follow the playing measure (2026-12-05)
 
 - Follow the current measure across wrapped rows and wide bars. Bring the score into view when playback starts, give manual scrolling priority, respect reduced motion, and keep the cursor inside the final bar.

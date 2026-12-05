@@ -1550,18 +1550,24 @@ function updateSheetPreview(position){
   const step=preview.rest?(preview.voice===2?2:4):preview.step;
   const y=sheetStepToY(step,layout)+sheetBeatSystem(preview.beat,layout)*layout.height;
   const previewId='sheet-ghost',row=sheetBeatSystem(preview.beat,layout);
-  const rowNotes=sheetNotes.filter(note=>note.id!==position.excludeId&&sheetBeatSystem(note.beat,layout)===row);
-  const {headOffsets}=sheetChordLayout([...rowNotes,{...preview,id:previewId}],layout);
+  const rowStart=row*layout.measuresPerSystem*layout.measureBeats;
+  const rowEnd=rowStart+layout.measuresPerSystem*layout.measureBeats;
+  const rowNotes=sheetNotes.filter(note=>note.id!==position.excludeId&&note.beat<rowEnd&&note.beat+note.durationBeats>rowStart);
+  const engraved=sheetEngravedNotes([...rowNotes,{...preview,id:previewId}],layout.measureBeats)
+    .filter(note=>sheetBeatSystem(note.beat,layout)===row);
+  const {headOffsets,decorations}=sheetRowNotation(engraved,layout);
+  const piece=engraved.find(note=>note.id===previewId);
+  if(!piece){group.setAttribute('visibility','hidden');return}
   const x=sheetBeatToX(preview.beat,layout)+(headOffsets.get(previewId)||0),label=sheetPreviewLabel(preview);
   group.setAttribute('transform',`translate(${x} ${y})`);
   group.setAttribute('visibility','visible');
   group.replaceChildren();
-  const [piece]=sheetEngravedNotes([preview],layout.measureBeats);
-  sheetRenderNoteSymbols(group,piece,0,0,step,layout);
-  const labelPosition=sheetLabelPlacement(x,label,sheetReadNoteValue(piece).dots,layout.width);
+  const decoration=decorations.get(previewId);
+  sheetRenderNoteSymbols(group,piece,0,0,step,layout,decoration);
+  const labelPosition=sheetLabelPlacement(x+(decoration?.dotDx??14)-14,label,sheetReadNoteValue(piece).dots,layout.width);
   group.append(sheetSvgElement('text',{x:labelPosition.x-x+4,y:3,class:'sheet-note-label'},label));
 }
-function sheetRenderNoteSymbols(group,note,x,y,step,layout){
+function sheetRenderNoteSymbols(group,note,x,y,step,layout,decoration){
   const {baseBeats,dots}=sheetReadNoteValue(note);
   if(note.rest){
     if(baseBeats>=2)group.append(sheetSvgElement('rect',{x:x-8,y:y+(baseBeats===4?-20:-8),width:16,height:8,rx:1,class:'sheet-rest-block'}));
@@ -1572,12 +1578,12 @@ function sheetRenderNoteSymbols(group,note,x,y,step,layout){
       group.append(sheetSvgElement('line',{x1:x-14,x2:x+14,y1:lineY,y2:lineY,class:'sheet-ledger-line'}));
     }
     const accidental={sharp:'♯',flat:'♭',natural:'♮'}[note.accidental];
-    if(accidental)group.append(sheetSvgElement('text',{x:x-19,y:y+5,class:'sheet-accidental-symbol'},accidental));
+    if(accidental)group.append(sheetSvgElement('text',{x:x+(decoration?.accidentalDx??-12),y:y+5,'text-anchor':'end',class:'sheet-accidental-symbol'},accidental));
     group.append(sheetSvgElement('ellipse',{cx:x,cy:y,rx:9,ry:6,transform:`rotate(-18 ${x} ${y})`,class:'sheet-notehead'+(baseBeats>=2?' hollow':'')}));
   }
   for(let dot=0;dot<dots;dot++){
-    const dotY=note.rest?y-7:y-(step%2===0?layout.stepHeight:0);
-    group.append(sheetSvgElement('circle',{cx:x+14+dot*7,cy:dotY,r:2.3,class:'sheet-augmentation-dot'}));
+    const dotDy=decoration?.dotDy??(note.rest?-7:step%2===0?-layout.stepHeight:0);
+    group.append(sheetSvgElement('circle',{cx:x+(decoration?.dotDx??14)+dot*7,cy:y+dotDy,r:2.3,class:'sheet-augmentation-dot'}));
   }
 }
 function sheetCanMoveTo(note,beat,step,notes=sheetNotes){
@@ -1652,12 +1658,16 @@ function sheetHandlePointerUp(event){
 function sheetSvgElement(tag,attributes={},text=''){
   const element=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attributes).forEach(([name,value])=>element.setAttribute(name,String(value)));if(text!=='')element.textContent=text;return element;
 }
+function sheetBeamDirection(group,hasTwoVoices,chordStems){
+  if(hasTwoVoices)return group[0].voice===2?-1:1;
+  const chord=group.find(note=>chordStems.has(note.id));
+  return chord?chordStems.get(chord.id).direction:group.reduce((sum,note)=>sum+note.step,0)/group.length<4?1:-1;
+}
 function sheetRenderBeams(svg,groups,layout,hasTwoVoices=false,chordStems=new Map()){
   const stems=new Map();
   for(const group of groups){
     const spans=group.map(note=>chordStems.get(note.id)??{minStep:note.step,maxStep:note.step});
-    const chord=spans.find(span=>span.direction);
-    const direction=hasTwoVoices?(group[0].voice===2?-1:1):chord?.direction??(group.reduce((sum,note)=>sum+note.step,0)/group.length<4?1:-1);
+    const direction=sheetBeamDirection(group,hasTwoVoices,chordStems);
     const ys=spans.map(span=>sheetStepToY(direction===1?span.maxStep:span.minStep,layout));
     const y=(direction===1?Math.min(...ys):Math.max(...ys))-direction*36;
     const positions=group.map((note,index)=>{
@@ -1680,7 +1690,7 @@ function sheetRenderBeams(svg,groups,layout,hasTwoVoices=false,chordStems=new Ma
   }
   return stems;
 }
-function sheetRenderLinks(svg,notes,layout,row=0){
+function sheetRenderLinks(svg,notes,layout,row=0,headOffsets=new Map()){
   const byId=new Map(notes.map(note=>[note.id,note]));
   for(const note of notes){
     if(note.rest)continue;
@@ -1689,8 +1699,8 @@ function sheetRenderLinks(svg,notes,layout,row=0){
       if(!target||target.rest||target.beat<=note.beat||(mark==='tie'&&(!sheetCanTie(note,target)||note.midi!==target.midi)))continue;
       const startRow=sheetBeatSystem(note.beat,layout),endRow=sheetBeatSystem(target.beat,layout);
       if(row<startRow||row>endRow)continue;
-      const x1=row===startRow?sheetBeatToX(note.beat,layout)+7:layout.left;
-      const x2=row===endRow?sheetBeatToX(target.beat,layout)-7:sheetSystemRight(row,layout);
+      const x1=row===startRow?sheetBeatToX(note.beat,layout)+(headOffsets.get(note.id)||0)+7:layout.left;
+      const x2=row===endRow?sheetBeatToX(target.beat,layout)+(headOffsets.get(target.id)||0)-7:sheetSystemRight(row,layout);
       if(x2<=x1)continue;
       const direction=mark==='slur'?-1:note.step<4?1:-1;
       const y1=sheetStepToY(note.step,layout)+direction*(mark==='slur'?12:8);
@@ -1726,29 +1736,82 @@ function sheetRenderTriplets(svg,notes,layout){
     svg.append(sheetSvgElement('text',{x,y,class:'sheet-tuplet-number'},'3'));
   }
 }
-function sheetChordLayout(notes,layout){
+function sheetChordKey(note){
+  return `${note.beat}/${note.voice||1}/${note.durationBeats}`;
+}
+function sheetChordLayout(notes,layout,beamDirections=new Map()){
   const chordMembers=new Map();
   for(const note of notes){
     if(note.rest)continue;
-    const key=`${note.beat}/${note.voice||1}/${note.durationBeats}`;
+    const key=sheetChordKey(note);
     if(!chordMembers.has(key))chordMembers.set(key,[]);
     chordMembers.get(key).push(note);
   }
   const headOffsets=new Map(),chordStems=new Map(),hasTwoVoices=notes.some(note=>note.voice===2);
-  for(const chord of chordMembers.values()){
-    const direction=chord[0].voice===2?-1:hasTwoVoices?1:chord.reduce((sum,note)=>sum+note.step,0)/chord.length<4?1:-1;
+  for(const [key,chord] of chordMembers){
+    const defaultDirection=chord[0].voice===2?-1:hasTwoVoices?1:chord.reduce((sum,note)=>sum+note.step,0)/chord.length<4?1:-1;
+    const direction=beamDirections.get(key)??defaultDirection;
     const ordered=[...chord].sort((a,b)=>direction*(a.step-b.step));
+    const representative=direction===defaultDirection?ordered[0]:ordered.at(-1);
     let offset=0;
     for(const [index,note] of ordered.entries()){
       offset=index&&Math.abs(note.step-ordered[index-1].step)===1?(offset?0:direction*15):0;
       headOffsets.set(note.id,offset);
       if(chord.length>1){
         const low=Math.min(ordered[0].step,ordered.at(-1).step),high=Math.max(ordered[0].step,ordered.at(-1).step);
-        chordStems.set(note.id,{direction,draw:index===0,minStep:low,maxStep:high,end:sheetStepToY(ordered.at(-1).step,layout)-direction*36});
+        chordStems.set(note.id,{direction,draw:note===representative,minStep:low,maxStep:high,end:sheetStepToY(ordered.at(-1).step,layout)-direction*36});
       }
     }
   }
   return {headOffsets,chordStems,hasTwoVoices};
+}
+function sheetNoteDecorations(notes,headOffsets,layout){
+  const byOnset=new Map(),results=new Map();
+  for(const note of notes){
+    if(note.rest)continue;
+    const key=Math.round(note.beat*1e7);
+    if(!byOnset.has(key))byOnset.set(key,[]);
+    byOnset.get(key).push(note);
+  }
+  const offset=note=>headOffsets.get(note.id)||0;
+  for(const chord of byOnset.values()){
+    const left=Math.min(...chord.map(offset)),right=Math.max(...chord.map(offset));
+    const columns=[],dotSpaces=new Set();
+    const topDown=[...chord].sort((a,b)=>b.step-a.step);
+    for(const note of topDown){
+      if(!['sharp','flat','natural'].includes(note.accidental))continue;
+      let column=columns.findIndex(steps=>steps.every(step=>Math.abs(step-note.step)>=3));
+      if(column<0){column=columns.length;columns.push([])}
+      columns[column].push(note.step);
+      results.set(note.id,{accidentalDx:left-offset(note)-12-column*11});
+    }
+    // A dot for a pitch already in a space takes priority over a neighboring line.
+    const dotted=topDown.filter(note=>sheetReadNoteValue(note).dots)
+      .sort((a,b)=>(a.step%2===0)-(b.step%2===0));
+    for(const note of dotted){
+      const preferred=note.step%2===0?note.step+1:note.step;
+      let space=preferred;
+      for(let distance=2;dotSpaces.has(space);distance+=2){
+        space=preferred-distance;
+        if(dotSpaces.has(space)&&!dotSpaces.has(preferred+distance))space=preferred+distance;
+      }
+      dotSpaces.add(space);
+      results.set(note.id,{...results.get(note.id),dotDx:right-offset(note)+14,dotDy:(note.step-space)*layout.stepHeight});
+    }
+  }
+  return results;
+}
+function sheetRowNotation(notes,layout,meter=sheetTimeSignature()){
+  const initial=sheetChordLayout(notes,layout);
+  const representatives=notes.filter(note=>initial.chordStems.get(note.id)?.draw!==false);
+  const beams=[1,2].flatMap(voice=>sheetBeamGroups(representatives.filter(note=>(note.voice||1)===voice),meter));
+  const directions=new Map();
+  for(const group of beams){
+    const direction=sheetBeamDirection(group,initial.hasTwoVoices,initial.chordStems);
+    for(const note of group)if(initial.chordStems.has(note.id))directions.set(sheetChordKey(note),direction);
+  }
+  const arranged=directions.size?sheetChordLayout(notes,layout,directions):initial;
+  return {...arranged,beams,decorations:sheetNoteDecorations(notes,arranged.headOffsets,layout)};
 }
 function sheetAppendHeading(svg,width){
   const title=document.querySelector('#sheet-title').value.trim()||'Untitled song';
@@ -1855,9 +1918,7 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true,implic
   }
   svg.append(sheetSvgElement('line',{x1:right,y1:top,x2:right,y2:bottom,class:'sheet-bar-line'}));
   const rowRests=sheetRenderImplicitRests(svg,implicitRests,layout,row,interactive);
-  const {headOffsets,chordStems,hasTwoVoices}=sheetChordLayout(resolved,layout);
-  const notesWithStems=resolved.filter(note=>chordStems.get(note.id)?.draw!==false);
-  const beams=[1,2].flatMap(voice=>sheetBeamGroups(notesWithStems.filter(note=>(note.voice||1)===voice),sheetTimeSignature()));
+  const {headOffsets,chordStems,hasTwoVoices,beams,decorations}=sheetRowNotation(resolved,layout);
   const beamStems=sheetRenderBeams(svg,beams,layout,hasTwoVoices,chordStems);
   resolved.forEach(note=>{
     const offset=headOffsets.get(note.id)||0;
@@ -1871,7 +1932,8 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true,implic
       tabindex:0,role:'button','aria-label':'Select '+displayLabel+' · '+valueLabel+(continuation?' · continuation':'')});
     const titleElement=sheetSvgElement('title',{},displayLabel+' · '+valueLabel);
     g.append(titleElement);
-    sheetRenderNoteSymbols(g,note,x,y,step,layout);
+    const decoration=decorations.get(note.id);
+    sheetRenderNoteSymbols(g,note,x,y,step,layout,decoration);
     const chord=chordStems.get(note.id),beam=beamStems.get(note.id);
     const direction=beam?.direction??chord?.direction??(note.voice===2?-1:hasTwoVoices?1:step<4?1:-1);
     if(!note.rest){
@@ -1884,13 +1946,13 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true,implic
           g.append(sheetSvgElement('path',{d,class:'sheet-flag'}));
         }
       }
-      const labelPosition=sheetLabelPlacement(x,displayLabel,dots,width);
+      const labelPosition=sheetLabelPlacement(x+(decoration?.dotDx??14)-14,displayLabel,dots,width);
       g.append(sheetSvgElement('rect',{x:labelPosition.x,y:y-8,width:labelPosition.width,height:15,rx:4,class:'sheet-note-label-bg'}),sheetSvgElement('text',{x:labelPosition.x+4,y:y+3,class:'sheet-note-label'},displayLabel));
     }
     sheetRenderExpression(svg,g,note,x,y,layout,direction);
     g.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();sheetSelectOrLink(logicalId,note.beat)}});svg.append(g);
   });
-  sheetRenderLinks(svg,allNotes,layout,row);
+  sheetRenderLinks(svg,allNotes,layout,row,headOffsets);
   const tuplets=[...resolved,...rowRests.filter(rest=>rest.triplet)].sort((a,b)=>a.beat-b.beat||a.step-b.step);
   sheetRenderTriplets(svg,tuplets,layout);
   for(const note of resolved)if(note.hairpin){

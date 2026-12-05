@@ -1,14 +1,39 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1728">
 <title>AI Melody Maker · Instrument Testing</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#091628;color:#f1f7ff;font:1.15rem/1.55 system-ui}main{max-width:42rem;margin:auto;padding:clamp(1.2rem,5vw,3rem)}a{color:#89ded9}h1{line-height:1.1}button,select{font:inherit;padding:.6rem .9rem;border-radius:.65rem;border:1px solid #7795ad;margin:.25rem 0}button{background:#a4ede4;color:#092324;cursor:pointer}button:disabled{opacity:.45}output{display:block;font-weight:bold;letter-spacing:.06em;margin:1rem 0}
+:root{color-scheme:dark;--bg:#0d1728;--panel:#142238;--line:#293d55;--text:#f2f5fa;--muted:#9fb1c8;--mint:#9decce;--ink:#213149}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}button,select,input{font:inherit}a{color:inherit;text-decoration:none}button,select,a.action{border-radius:9px;padding:11px 14px;min-height:44px}button,a.action{cursor:pointer;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:disabled{opacity:.42;cursor:default}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f7d58a;outline-offset:3px}
+header{border-bottom:1px solid var(--line)}.top{max-width:1200px;margin:auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{font-size:17px;font-weight:750}.brand span{color:var(--mint);margin-right:6px}.back{color:var(--muted);font-size:14px}
+main{max-width:1200px;margin:auto;padding:38px 24px 48px}.intro{margin-bottom:26px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--mint);text-transform:uppercase;margin:0 0 8px}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.05em;line-height:1.1;margin:0 0 10px}h2{font-size:19px;margin:0}.intro p:last-child{color:var(--muted);margin:0;max-width:52ch}.workspace{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0}.settings h2{margin-bottom:20px}.field{display:block;font-size:13px;font-weight:700;margin-bottom:17px}.field select{display:block;width:100%;margin-top:7px;background:#0d192b;border:1px solid #3b506b;color:var(--text)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field input{width:100%;accent-color:var(--mint);margin-top:12px}.range-title{display:flex;justify-content:space-between}.range-title output{font-variant-numeric:tabular-nums;color:var(--mint)}.primary{background:var(--mint);border:1px solid var(--mint);color:#102a26}.secondary{background:#1c2e46;border:1px solid #354c66;color:var(--text)}.wide{width:100%}.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}.panel-head p{margin:4px 0 0;color:var(--muted);font-size:13px}.paper{border-radius:10px;background:#f6f2e9;color:var(--ink);padding:16px 12px;box-shadow:0 10px 26px #070e1a33}.paper-top{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:0 4px 9px;border-bottom:1px solid #ded9cf}.paper-top strong{font-family:Georgia,serif;font-size:19px}.paper-top span{font-size:12px;color:#526077}.score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}.measure{width:100%;display:block;aspect-ratio:280/148}.transport{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:20px}.transport a{margin-left:auto}.transport a[hidden]{display:none}.status{color:var(--muted);font-size:13px;min-height:21px;margin:14px 0 0}.note-list{display:flex;gap:5px;flex-wrap:wrap;margin-top:13px}.note-list span{padding:4px 8px;background:#1b3049;border:1px solid #354c66;border-radius:6px;font-size:12px;color:#d9e5f2}.note-list .active{background:var(--mint);color:#102a26;border-color:var(--mint)}details{color:var(--muted);font-size:13px;margin-top:22px}summary{cursor:pointer;color:#c8d9e8}details p{margin-bottom:0}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}main{padding:24px 15px}.panel{padding:16px}.top{padding:13px 15px}.score-grid{grid-template-columns:1fr}.transport a{margin-left:0;flex:1 0 100%}}
+@media(prefers-reduced-motion:no-preference){button:hover:not(:disabled),.action:hover{filter:brightness(1.08)}}
 </style>
-<main><a href="index.html">← Back to instruments</a><h1>AI Melody Maker</h1>
-<p>Choose a mood and a first note. A small AI model learns which notes follow each other in example tunes and uses those patterns to compose eight notes for you.</p>
-<label>Mood <select id="mood"><option>Calm</option><option>Playful</option></select></label>
-<label>First note <select id="seed"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
-<p><button id="generate">Generate melody</button></p><output id="result" aria-live="polite"></output>
-<button id="listen" disabled>Play melody</button> <button id="stop" disabled>Stop</button>
-<p><a id="edit" hidden>Edit in Create Music →</a></p>
-</main><script src="ai-melody.js?v=2"></script></html>
+</head>
+<body>
+<header><div class="top"><a class="brand" href="index.html"><span>♪</span>Instrument Testing</a><a class="back" href="index.html">← Back to instruments</a></div></header>
+<main>
+<div class="intro"><p class="eyebrow">Create music</p><h1>AI Melody Maker</h1><p>Compose a melody, explore different sounds, then make the music your own in the sheet editor.</p></div>
+<div class="workspace">
+<section class="panel settings" aria-labelledby="settings-title"><h2 id="settings-title">Shape your melody</h2>
+<label class="field">Mood<select id="mood"><option>Calm</option><option>Playful</option><option>Dreamy</option><option>Dramatic</option></select></label>
+<label class="field">Instrument<select id="instrument"><option value="piano">Piano</option><option value="clarinet">B-flat clarinet</option><option value="flute">Flute</option><option value="violin">Violin</option><option value="guitar">Acoustic guitar</option></select></label>
+<div class="pair"><label class="field">Key<select id="key"><option value="C">C major</option><option value="Am">A minor</option></select></label><label class="field">First note<select id="seed"><option value="auto">Auto</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label></div>
+<label class="field">Length<select id="bars"><option value="2">2 measures</option><option value="4" selected>4 measures</option><option value="8">8 measures</option></select></label>
+<label class="field"><span class="range-title">Tempo <output id="tempo-value" for="tempo">96 BPM</output></span><input id="tempo" type="range" min="50" max="180" value="96"></label>
+<button class="primary wide" id="generate">✦ Generate melody</button>
+<details><summary>How the AI works</summary><p>The model learns pairs of consecutive notes and rhythmic patterns from short original musical examples, then samples those patterns to create a new melody in your chosen mood and key. It runs directly in your browser.</p></details>
+</section>
+<section class="panel" aria-labelledby="score-title">
+<div class="panel-head"><div><h2 id="score-title">Your composition</h2><p id="description">Generate a melody to see the score.</p></div></div>
+<div class="paper"><div class="paper-top"><strong id="title">New melody</strong><span id="notation-meta">Treble · 4/4</span></div><div id="score" class="score-grid" aria-label="Music notation"></div></div>
+<div class="transport"><button class="primary" id="listen" disabled>▶ Play</button><button class="secondary" id="stop" disabled>■ Stop</button><a class="action secondary" id="edit" hidden>Edit in Create Music →</a></div>
+<p class="status" id="status" aria-live="polite">Choose your settings to begin.</p>
+<div id="result" class="note-list" aria-label="Note names"></div>
+</section></div></main>
+<script src="ai-melody.js?v=3"></script>
+</body></html>

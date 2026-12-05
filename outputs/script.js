@@ -3287,21 +3287,39 @@ applySavedSettings();renderAchievements();renderLevels();buildSongPicker();setup
 
 
 function openGeneratedMelody(hash) {
-  const match = /^#melody=([A-G]{8})&mood=(Calm|Playful)$/.exec(hash);
-  if (!match) return;
-  const [, letters, mood] = match;
-  const notes = Array.from(letters, (letter, beat) => ({
-    id: 'melody-' + beat,
-    beat,
-    step: sheetStaffStepForPitch(letter, 4, 'treble'),
-    ...sheetNoteValue(1, 0),
-    accidental: 'none',
-    voice: 1
-  }));
+  const params = new URLSearchParams(hash.slice(1));
+  const melody = params.get('melody');
+  const mood = params.get('mood');
+  if (!melody || !['Calm','Playful','Dreamy','Dramatic'].includes(mood)) return;
+  const legacy = /^[A-G]{8}$/.test(melody);
+  const tokens = legacy ? Array.from(melody, letter => letter + '4:1') : melody.split(',');
+  const instrument = legacy ? 'piano' : params.get('instrument');
+  const bpm = legacy ? (mood === 'Calm' ? 109 : 188) : Number(params.get('bpm'));
+  const key = legacy ? 'C' : params.get('key');
+  if (!['piano','clarinet','flute','violin','guitar'].includes(instrument)
+      || !['C','Am'].includes(key) || !Number.isInteger(bpm) || bpm < 50 || bpm > 188
+      || tokens.length < 1 || tokens.length > 64) return;
+  let beat = 0;
+  const notes = [];
+  for (const token of tokens) {
+    const match = /^([A-G])([45]):(0\.5|1|1\.5|2)$/.exec(token);
+    if (!match) return;
+    const [,letter,octave,duration] = match;
+    const beats = Number(duration);
+    if (beat % 4 + beats > 4) return;
+    notes.push({
+      id:'melody-' + notes.length, beat,
+      step:sheetStaffStepForPitch(letter, Number(octave), 'treble'),
+      ...sheetNoteValue(beats === 1.5 ? 1 : beats, beats === 1.5 ? 1 : 0),
+      accidental:'none', voice:1
+    });
+    beat += beats;
+  }
+  if (beat > 32 || beat % 4 !== 0) return;
   openComposerPage();
   applySheetProject({
-    title: mood + ' melody', bpm: mood === 'Calm' ? 109 : 188,
-    instrument: 'piano', clef: 'treble', keySignature: 'C', timeSignature: '4/4', notes
+    title:mood + ' melody' + (key === 'Am' ? ' in A minor' : ''), bpm, instrument, clef:'treble',
+    keySignature:'C', timeSignature:'4/4', notes
   });
 }
 

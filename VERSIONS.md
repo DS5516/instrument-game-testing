@@ -1,5 +1,11 @@
 # Instrument Testing Versions
 
+## Measure and playback improvements, round 1 — Measure lengths (2026-12-05)
+
+- Reject overlaps within the same voice when adding or changing a note. Chords still share a beat and duration, and independent voices can overlap. Empty beats remain available for later entry.
+- Engrave held notes as tied fragments at barlines and split crossing rests without adding ties. Keep the original saved duration and one continuous playback attack, with highlighting following the visible fragment.
+- Added automated regressions for cross-bar ties and rests, playback through the split, and overlap checks across bars and voices.
+
 ## Sheet creator repair, round 6 — Editor layout and regression checks (2026-11-21)
 
 - Put note entry and playback above the staff and move optional notation below it so expanded options leave the playing surface in place.

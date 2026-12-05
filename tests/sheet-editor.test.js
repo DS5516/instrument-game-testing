@@ -492,6 +492,53 @@ test('the ghost and committed ledger note use identical marking positions', () =
   assert.equal(editor.run('sheetResolveNotes()[0].label'),'C♯4');
 });
 
+test('notes crossing a barline engrave tied pieces and play as one held note', async () => {
+  const editor=createEditor();
+  editor.pointer(3.5,0);
+  const note=editor.notes()[0];
+  assert.equal(note.durationBeats,1);
+  const groups=editor.svg.findAll(node=>node.dataset.sheetNoteId===note.id);
+  assert.deepEqual(groups.map(node=>[node.attrs['data-sheet-fragment-beat'],node.attrs['data-sheet-fragment-end']]),[['3.5','4'],['4','4.5']]);
+  assert.ok(editor.svg.find(node=>node.classes.has('sheet-tie')));
+  editor.press('play');
+  await new Promise(resolve=>setImmediate(resolve));
+  editor.advancePlayback(1900);
+  assert.deepEqual(groups.map(node=>node.classes.has('playing')),[true,false]);
+  editor.advancePlayback(2150);
+  assert.deepEqual(groups.map(node=>node.classes.has('playing')),[false,true]);
+  editor.advancePlayback();
+  assert.deepEqual(editor.audioEvents.map(({kind,time,midi})=>[kind,time,midi]),[['start',1750,64],['stop',2250,64]]);
+});
+
+test('rests crossing barlines are split silently without a tie', () => {
+  const editor=createEditor();
+  editor.toggle('place-rest',true);
+  editor.pointer(3.5,4);
+  const pieces=editor.svg.findAll(node=>node.dataset.sheetNoteId===editor.notes()[0].id);
+  assert.equal(pieces.length,2);
+  assert.ok(pieces.every(node=>node.find(mark=>mark.classes.has('sheet-rest-glyph'))));
+  assert.equal(editor.svg.find(node=>node.classes.has('sheet-tie')),null);
+});
+
+test('entry and duration changes reject overlaps within a voice, including across barlines', () => {
+  const editor=createEditor();
+  editor.pointer(3.5,0);
+  editor.pointer(4.25,2);
+  assert.equal(editor.notes().length,1);
+  assert.match(editor.control('status').textContent,/overlaps/);
+  editor.input('voice',2);
+  editor.pointer(4.25,2);
+  assert.equal(editor.notes().length,2);
+  editor.input('voice',1);
+  editor.pointer(4.5,4);
+  const first=editor.notes()[0];
+  editor.run('selectSheetNote')(first.id);
+  editor.input('duration',2);
+  editor.press('apply-note');
+  assert.equal(editor.notes()[0].durationBeats,1);
+  assert.match(editor.control('status').textContent,/would overlap/);
+});
+
 test('entry and playback tools precede the staff while optional notation follows it', () => {
   const position=id=>html.indexOf(`id="${id}"`);
   assert.ok(position('sheet-duration')>0&&position('sheet-duration')<position('sheet-staff'));

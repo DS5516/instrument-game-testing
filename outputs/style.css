@@ -763,13 +763,13 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 .sheet-tuplet-number{text-anchor:middle}
 .sheet-dynamic{fill:#eaf1ff;font:bold italic 19px Georgia,serif;pointer-events:none}
 .sheet-staff-viewport{max-height:clamp(245px,52vh,620px);scrollbar-gutter:stable}
-#composer-page.home-page{max-width:1120px;padding-top:18px}
-#composer-page>.home-page-head{gap:14px;margin-bottom:12px}
+#composer-page.home-page{max-width:1120px;padding-top:12px}
+#composer-page>.home-page-head{gap:10px;margin-bottom:8px}
 #composer-page>.home-page-head h2{font-size:clamp(24px,4vw,36px)}
-#composer-page .sheet-creator-card{padding:clamp(12px,2vw,20px)}
-.sheet-creator-card>.sheet-project-fields{row-gap:8px;margin-bottom:8px}
+#composer-page .sheet-creator-card{padding:clamp(10px,1.7vw,16px)}
+.sheet-creator-card>.sheet-project-fields{row-gap:6px;margin-bottom:6px}
 @media(max-width:480px){.sheet-creator-card>.sheet-project-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.sheet-score-info{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:6px 0}
+.sheet-score-info{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:4px 0}
 .sheet-score-info .sheet-hint{margin:0}
 .sheet-score-view-actions{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
 .sheet-paper-option{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 8px;border:1px solid #405e89;border-radius:8px;color:#e0eaff;font-size:11px;font-weight:700;cursor:pointer}
@@ -780,7 +780,7 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 .sheet-measure-button rect{fill:transparent}
 .sheet-measure-button:is(:hover,:focus-visible,.current-measure) rect{fill:#413570;stroke:#c7b4ff;stroke-width:1}
 .sheet-measure-button:is(:hover,:focus-visible,.current-measure) .sheet-measure-number{fill:#f2ecff}
-.sheet-creator-card>.sheet-note-toolbar{margin-top:10px}
+.sheet-creator-card>.sheet-note-toolbar{margin-top:6px}
 .sheet-symbol-tools:not([hidden]){display:flex;align-items:end;gap:8px 12px;flex-wrap:wrap}
 .sheet-symbol-tools:not([hidden])~.sheet-symbol-fallback{display:none}
 .sheet-symbol-set{display:grid;gap:4px}

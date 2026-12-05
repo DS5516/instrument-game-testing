@@ -350,6 +350,7 @@ test('wide drum labels at the right edge remain inside the score before and afte
   const { run, input, pointer, systems, svg } = createEditor();
   input('instrument', 'drums').fire('change');
   input('duration', .125);
+  for(const beat of [4,8])pointer(beat,1);
   const layout = run('sheetDisplayLayout()');
   const beat = layout.measureBeats * layout.measuresPerSystem - .125;
   const noteX = run(`sheetBeatToX(${beat},sheetDisplayLayout())`);
@@ -359,7 +360,8 @@ test('wide drum labels at the right edge remain inside the score before and afte
   assert.equal(ghostLabel.textContent, 'Closed hi-hat');
   assert.ok(Number(ghostLabel.attrs.x) < 0);
   pointer(beat, 0);
-  const label = systems()[0].find(node => node.classes.has('sheet-note-label-bg'));
+  const label = systems()[0].find(node => node.dataset.sheetNoteId===run('sheetNotes.at(-1).id'))
+    .find(node => node.classes.has('sheet-note-label-bg'));
   assert.ok(Number(label.attrs.x) < noteX);
   assert.ok(Number(label.attrs.x) + Number(label.attrs.width) <= layout.width - 6);
 });
@@ -772,6 +774,7 @@ test('multiple measures share a staff and dense beats use the same forward and i
   editor.pointer(.125,1);
   editor.pointer(.25,2);
   editor.pointer(4,3);
+  editor.pointer(8,3);
   editor.pointer(12,4);
   const positions=editor.run(`[0,.125,.25,4,12].map(beat=>{
     const layout=sheetDisplayLayout(),measure=sheetMeasureIndex(beat,layout.measureBeats),x=sheetBeatToX(beat,layout);
@@ -781,5 +784,18 @@ test('multiple measures share a staff and dense beats use the same forward and i
   assert.ok(positions[2][0]-positions[1][0]>=24);
   assert.deepEqual(Array.from(positions,item=>item[1]),[0,.125,.25,4,12]);
   assert.deepEqual(Array.from(positions,item=>item[2]),[0,0,0,0,0]);
-  assert.deepEqual(editor.notes().map(note=>note.beat),[0,.125,.25,4,12]);
+  assert.deepEqual(editor.notes().map(note=>note.beat),[0,.125,.25,4,8,12]);
+});
+
+test('the editor extends a finished bar once and prints only measures containing music', () => {
+  const editor=createEditor();
+  const {run,systems,notes,pointer}=editor;
+  assert.equal(run('sheetDisplayLayout().measureCount'),2);
+  assert.equal(systems()[0].findAll(node=>node.attrs['data-sheet-measure']!==undefined).length,2);
+  assert.equal(run('sheetSnapLocal({x:sheetDisplayLayout().width-10,y:sheetDisplayLayout().bottom},sheetDisplayLayout())'),null);
+  pointer(4,4);
+  assert.equal(notes().length,1);
+  assert.equal(run('sheetDisplayLayout().measureCount'),3);
+  const print=run('sheetBuildPrintPages()');
+  assert.equal(print.findAll(node=>node.classes.has('sheet-measure-number')).length,2);
 });

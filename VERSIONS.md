@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Score layout and entry, round 2 — Compact score spacing (2026-12-05)
+
+- Keep an extra writable bar at the end of the score, end partial rows at their last bar, and omit the editor's spare bars from print. Tighten the spacing above the score.
+- Passed 97 automated checks, including blank-area hit testing, print measure counts, and readable note labels at a system edge.
+
 ## Score layout and entry, round 1 — Multiple measures per staff (2026-12-05)
 
 - Fit up to four measures on each system and give crowded beats additional space. Drawing, previewing, dragging, and clicking share the same beat coordinates.

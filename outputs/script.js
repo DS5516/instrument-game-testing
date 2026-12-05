@@ -1268,9 +1268,10 @@ function sheetStaffGeometry(notes=sheetNotes,previousLayout=null){
   const viewport=document.querySelector('#sheet-staff')?.parentElement?.clientWidth||1440;
   const measuresPerSystem=Math.max(1,Math.min(4,Math.floor((viewport/zoom-left-24)/measureWidth)));
   const lastMeasure=notes.reduce((max,note)=>Math.max(max,Math.floor((note.beat+1e-7)/measureBeats),Math.ceil((note.beat+note.durationBeats-1e-7)/measureBeats)-1),0);
-  const systemCount=Math.ceil(Math.max(2,lastMeasure+2)/measuresPerSystem);
-  const horizontal=sheetMeasureEngraving(notes,measureBeats,left,measuresPerSystem,measureWidth,systemCount*measuresPerSystem);
-  return {top,bottom,height,minStep,maxStep,stepHeight:sheetStaffStepHeight,lineSpacing:sheetStaffLineSpacing,left,signatureX,measureWidth,measureBeats,zoom,measuresPerSystem,systemCount,
+  const measureCount=Math.max(2,lastMeasure+2);
+  const systemCount=Math.ceil(measureCount/measuresPerSystem);
+  const horizontal=sheetMeasureEngraving(notes,measureBeats,left,measuresPerSystem,measureWidth,measureCount);
+  return {top,bottom,height,minStep,maxStep,stepHeight:sheetStaffStepHeight,lineSpacing:sheetStaffLineSpacing,left,signatureX,measureWidth,measureBeats,zoom,measuresPerSystem,systemCount,measureCount,
     ...horizontal};
 }
 function sheetDisplayLayout(){
@@ -1334,12 +1335,13 @@ function sheetSnapLocal(local,layout,voice=Number(document.querySelector('#sheet
   const step=sheetYToStep(localY,layout);
   if(row>=layout.systemCount||step<layout.minStep||step>layout.maxStep)return null;
   const first=row*layout.measuresPerSystem;
+  const limit=Math.min(first+layout.measuresPerSystem,layout.measureCount??Infinity);
   let measure=first,box;
-  for(;measure<first+layout.measuresPerSystem;measure++){
+  for(;measure<limit;measure++){
     box=sheetMeasureBox(measure,layout);
     if(local.x>=box.x&&local.x<box.x+box.width)break;
   }
-  if(measure>=first+layout.measuresPerSystem)return null;
+  if(measure>=limit)return null;
   const start=measure*layout.measureBeats,end=start+layout.measureBeats;
   const rawBeat=sheetXToBeat(local.x,measure,layout);
   const division=Number(document.querySelector('#sheet-grid')?.value)||(document.querySelector('#sheet-triplet')?.checked?12:8);
@@ -1636,8 +1638,9 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
     if(number.length>1)Object.assign(attributes,{textLength:38,lengthAdjust:'spacingAndGlyphs'});
     svg.append(sheetSvgElement('text',attributes,number));
   }
-  for(let measure=0;measure<measuresPerSystem;measure++){
-    const number=firstMeasure+measure,mark=marks.get(number);
+  const measureLimit=Math.min(firstMeasure+measuresPerSystem,layout.measureCount);
+  for(let number=firstMeasure;number<measureLimit;number++){
+    const mark=marks.get(number);
     const {x,width:measureWidth}=sheetMeasureBox(number,layout);
     svg.append(sheetSvgElement('line',{x1:x,y1:top,x2:x,y2:bottom,class:'sheet-bar-line'}));
     const label=sheetSvgElement('text',{x:x+6,y:top-7,class:'sheet-measure-number'},String(number+1));
@@ -2053,8 +2056,8 @@ function sheetBuildPrintPages(){
   const measuresPerSystem=Math.max(1,Math.min(4,Math.floor((940-base.left-24)/base.measureWidth)));
   const scoreMeasures=Math.max(1,...sheetNotes.map(note=>Math.ceil((note.beat+note.durationBeats-1e-7)/base.measureBeats)));
   const systemLimit=Math.ceil(scoreMeasures/measuresPerSystem);
-  const horizontal=sheetMeasureEngraving(sheetNotes,base.measureBeats,base.left,measuresPerSystem,base.measureWidth,systemLimit*measuresPerSystem);
-  const layout={...base,measuresPerSystem,...horizontal};
+  const horizontal=sheetMeasureEngraving(sheetNotes,base.measureBeats,base.left,measuresPerSystem,base.measureWidth,scoreMeasures);
+  const layout={...base,measuresPerSystem,measureCount:scoreMeasures,...horizontal};
   const notes=sheetResolveNotes(),marks=sheetMeasureMarks(notes,layout.measureBeats);
   const engraved=sheetEngravedNotes(notes,layout.measureBeats);
   const pages=document.createElement('section');

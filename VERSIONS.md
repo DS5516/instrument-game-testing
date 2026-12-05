@@ -1,5 +1,11 @@
 # Instrument Testing Versions
 
+## Measure and playback improvements, round 2 — Beat counter (2026-12-05)
+
+- Show the beats occupied in each voice for the current measure. Chords count once and notes crossing a barline contribute only the portion inside that measure.
+- Selecting a note follows its measure. Click or keyboard-activate a measure number to inspect that measure directly.
+- Tested a two-voice score with a held chord, a duration edit, Undo, and measure selection.
+
 ## Measure and playback improvements, round 1 — Measure lengths (2026-12-05)
 
 - Reject overlaps within the same voice when adding or changing a note. Chords still share a beat and duration, and independent voices can overlap. Empty beats remain available for later entry.

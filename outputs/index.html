@@ -60,7 +60,10 @@
           <div class="sheet-transport"><button id="sheet-play" class="rhythm-action" type="button">▶ Play sheet</button><button id="sheet-pause" class="rhythm-action secondary-action" type="button" disabled>Pause</button><button id="sheet-stop" class="rhythm-action secondary-action" type="button" disabled>Stop</button><button id="sheet-restart" class="rhythm-action secondary-action" type="button">Restart</button></div>
           <output id="sheet-current-note" aria-live="polite">Ready · click the staff to add notes</output>
         </div>
-        <p class="sheet-hint">Click the staff to add a note. Drag its head to change pitch.</p>
+        <div class="sheet-score-info">
+          <p class="sheet-hint">Click the staff to add a note, or click a measure number to select it.</p>
+          <output id="sheet-measure-count" aria-live="polite">Measure 1</output>
+        </div>
         <div class="sheet-staff-viewport" tabindex="0" aria-label="Scrollable score"><svg id="sheet-staff" role="group" aria-label="Clickable five-line music staff"></svg></div>
         <details class="sheet-advanced-options"><summary>Notation settings</summary><div class="sheet-project-fields sheet-notation-fields">
           <label for="sheet-clef">Clef<select id="sheet-clef"><option value="treble">Treble clef</option><option value="bass">Bass clef</option></select></label>

@@ -539,6 +539,26 @@ test('entry and duration changes reject overlaps within a voice, including acros
   assert.match(editor.control('status').textContent,/would overlap/);
 });
 
+test('the selected measure counts chord beats once and crossing notes in both measures', () => {
+  const editor=createEditor();
+  const count=()=>editor.control('measure-count').textContent;
+  assert.match(count(),/Measure 1 · Voice 1 0\/4 · Voice 2 0\/4/);
+  editor.pointer(3.5,0);
+  editor.pointer(3.5,2);
+  assert.match(count(),/Measure 1 · Voice 1 0.5\/4/);
+  editor.input('voice',2);
+  editor.pointer(4,4);
+  assert.match(count(),/Measure 2 · Voice 1 0.5\/4 · Voice 2 1\/4/);
+  editor.input('duration',.5);
+  editor.press('apply-note');
+  assert.match(count(),/Voice 1 0.5\/4 · Voice 2 0.5\/4/);
+  editor.press('undo');
+  assert.match(count(),/Voice 1 0.5\/4 · Voice 2 1\/4/);
+  const number=editor.svg.find(node=>node.attrs['data-sheet-measure']==='0');
+  number.fire('click',{stopPropagation(){}});
+  assert.match(count(),/Measure 1 · Voice 1 0.5\/4 · Voice 2 0\/4/);
+});
+
 test('entry and playback tools precede the staff while optional notation follows it', () => {
   const position=id=>html.indexOf(`id="${id}"`);
   assert.ok(position('sheet-duration')>0&&position('sheet-duration')<position('sheet-staff'));

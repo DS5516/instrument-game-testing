@@ -763,6 +763,13 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 .sheet-tuplet-number{text-anchor:middle}
 .sheet-dynamic{fill:#eaf1ff;font:bold italic 19px Georgia,serif;pointer-events:none}
 .sheet-staff-viewport{max-height:clamp(245px,52vh,620px);scrollbar-gutter:stable}
+.sheet-score-info{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:6px 0}
+.sheet-score-info .sheet-hint{margin:0}
+#sheet-measure-count{color:#ddd3ff;font:600 11px 'DM Mono',monospace}
+.sheet-measure-button{cursor:pointer;outline:none}
+.sheet-measure-button rect{fill:transparent}
+.sheet-measure-button:is(:hover,:focus-visible,.current-measure) rect{fill:#413570;stroke:#c7b4ff;stroke-width:1}
+.sheet-measure-button:is(:hover,:focus-visible,.current-measure) .sheet-measure-number{fill:#f2ecff}
 .sheet-creator-card>.sheet-note-toolbar{margin-top:10px}
 .sheet-creator-card>.sheet-playback-bar{margin:8px 0;grid-template-columns:minmax(0,1fr) auto}
 .sheet-creator-card>.sheet-hint{margin:5px 0 7px}

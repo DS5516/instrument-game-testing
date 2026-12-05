@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Score layout and entry, round 7 — Score zoom (2026-12-05)
+
+- Put zoom controls next to the score. The slider and step buttons share a 50–150% range, redraw once per frame, and keep the viewed beat centered when systems reflow.
+- Passed 109 automated checks, including coalesced zoom changes, viewport anchoring, reset, and print layout independence.
+
 ## Score layout and entry, round 6 — Playable piano entry (2026-12-05)
 
 - Add an optional octave of piano keys below the score. Each key adds the pitch, uses the current note value, and briefly previews it with the piano engine. The written accidental follows the score when possible.

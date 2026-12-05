@@ -102,6 +102,7 @@ function createEditor({musicXml=SheetMusicXML,storage=new Map()}={}) {
     zoom: 100, grid: 8, ending: 0,
   };
   for (const [id, value] of Object.entries(defaults)) input(id, value);
+  Object.assign(control('zoom'), { min: '50', max: '150', step: '5', defaultValue: '85' });
   toggle('note-names', true);
   control('time-signature').options = [{ value: '4/4' }];
 
@@ -192,13 +193,74 @@ function createEditor({musicXml=SheetMusicXML,storage=new Map()}={}) {
     documentEvents.get('keydown')(event);
     return prevented;
   }
+  function flushRenderFrame() {
+    const frame = [...timers].find(([, entry]) => entry.at === now + 16);
+    assert.ok(frame, 'a render frame was scheduled');
+    const [id, { callback }] = frame;
+    timers.delete(id);
+    callback();
+  }
+
   return {
-    run, svg, viewport, control, input, toggle, press, pointer, keydown, advancePlayback, audioEvents, storage,
+    run, svg, viewport, control, input, toggle, press, pointer, keydown, advancePlayback, flushRenderFrame, audioEvents, storage,
     composer:nodes.get('#composer-page'),
     notes: () => JSON.parse(run('JSON.stringify(sheetNotes)')),
     systems: () => svg.findAll(element => element.classes.has('sheet-system')),
   };
 }
+
+function mockScoreViewport(editor,width,height){
+  const {svg,viewport}=editor,scrolls=[];
+  const originX=73,originY=135;
+  Object.assign(viewport,{
+    clientWidth:width,clientHeight:height,clientLeft:1,clientTop:1,scrollLeft:0,scrollTop:0,
+    getBoundingClientRect:()=>({left:originX-1,top:originY-1}),
+    scrollTo({left,top,behavior}){
+      viewport.scrollLeft=left;viewport.scrollTop=top;
+      scrolls.push({left,top,behavior});
+    },
+  });
+  Object.defineProperties(viewport,{
+    scrollWidth:{get:()=>Math.max(viewport.clientWidth,Number(svg.attrs.width))},
+    scrollHeight:{get:()=>Math.max(viewport.clientHeight,Number(svg.attrs.height))},
+  });
+  svg.getScreenCTM=()=>{
+    const [, , w,h]=svg.attrs.viewBox.split(' ').map(Number);
+    const a=Number(svg.attrs.width)/w,d=Number(svg.attrs.height)/h;
+    const e=originX-viewport.scrollLeft,f=originY-viewport.scrollTop;
+    return {a,d,e,f,inverse:()=>({a:1/a,d:1/d,e:-e/a,f:-f/d})};
+  };
+  svg.createSVGPoint=()=>({matrixTransform({a,d,e,f}){return {x:this.x*a+e,y:this.y*d+f}}});
+  return scrolls;
+}
+
+test('score zoom controls batch fast updates and preserve the viewed measure after reflow', () => {
+  const editor=createEditor(),scrolls=mockScoreViewport(editor,605,180);
+  editor.run("sheetNotes=[{id:'late',beat:20,step:2,durationBeats:1,baseBeats:1}];renderSheetStaff();");
+  const before=editor.run('sheetDisplayLayout()');
+  editor.viewport.scrollTop=before.height+before.top-50;
+  const anchorBefore=editor.run("sheetFindZoomAnchor(document.querySelector('#sheet-staff'),sheetDisplayLayout())");
+  editor.press('zoom-in');
+  editor.press('zoom-in');
+  assert.equal(editor.control('zoom-value').textContent,'110%');
+  assert.equal(editor.run('sheetDisplayLayout().zoom'),1,'SVG redraw waits for the next frame');
+  editor.flushRenderFrame();
+  const after=editor.run('sheetDisplayLayout()');
+  const anchorAfter=editor.run("sheetFindZoomAnchor(document.querySelector('#sheet-staff'),sheetDisplayLayout())");
+  assert.equal(after.zoom,1.1);
+  assert.ok(after.measuresPerSystem<before.measuresPerSystem,'measures wrap at the new scale');
+  assert.equal(Math.floor(anchorAfter.beat/after.measureBeats),Math.floor(anchorBefore.beat/before.measureBeats));
+  assert.equal(scrolls.length,1,'one scroll adjustment for the two clicks');
+
+  editor.press('zoom-reset');
+  editor.flushRenderFrame();
+  assert.equal(editor.run('sheetDisplayLayout().zoom'),.85);
+  assert.equal(editor.control('zoom-reset').disabled,true);
+  editor.input('zoom',50).fire('input');
+  editor.flushRenderFrame();
+  assert.equal(editor.control('zoom-out').disabled,true);
+  assert.equal(editor.control('zoom-in').disabled,false);
+});
 
 test('sheet editor wraps staff systems and preserves a two-voice composition with repeat endings', async () => {
   const editor = createEditor();
@@ -207,6 +269,7 @@ test('sheet editor wraps staff systems and preserves a two-voice composition wit
   assert.equal(systems().length, 1);
   viewport.clientWidth = 390;
   input('zoom', 100).fire('input');
+  editor.flushRenderFrame();
   assert.equal(run('sheetStaffGeometry().measuresPerSystem'), 1);
   assert.equal(systems().length, 2);
 
@@ -602,6 +665,7 @@ test('print systems use the score and stay the same when display zoom changes', 
   assert.deepEqual(before.map(system=>system.notes),[3,1]);
   editor.viewport.clientWidth=600;
   editor.input('zoom',150).fire('input');
+  editor.flushRenderFrame();
   assert.equal(editor.run('sheetDisplayLayout().measuresPerSystem'),1);
   assert.deepEqual(description(),before);
 });
@@ -917,6 +981,7 @@ test('multiple measures share a staff and dense beats use the same forward and i
   const editor=createEditor();
   editor.viewport.clientWidth=1080;
   editor.input('zoom',100).fire('input');
+  editor.flushRenderFrame();
   assert.equal(editor.run('sheetDisplayLayout().measuresPerSystem'),4);
   editor.input('duration',.125);
   editor.pointer(0,0);

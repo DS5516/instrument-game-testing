@@ -84,6 +84,12 @@
               <button id="sheet-octave-up" type="button" title="Raise entry octave (↑)" aria-label="Raise entry octave" aria-keyshortcuts="ArrowUp">+</button>
             </div>
             <label class="sheet-paper-option" for="sheet-paper-view"><input id="sheet-paper-view" type="checkbox"> White paper</label>
+            <div class="sheet-zoom" role="group" aria-label="Score zoom">
+              <button id="sheet-zoom-out" type="button" aria-controls="sheet-staff" aria-label="Zoom out">−</button>
+              <div class="sheet-zoom-slider"><label for="sheet-zoom">Zoom</label><input id="sheet-zoom" type="range" min="50" max="150" step="5" value="85" aria-controls="sheet-staff"><output id="sheet-zoom-value" for="sheet-zoom">85%</output></div>
+              <button id="sheet-zoom-in" type="button" aria-controls="sheet-staff" aria-label="Zoom in">+</button>
+              <button id="sheet-zoom-reset" type="button" aria-controls="sheet-staff" aria-label="Reset score zoom">Reset</button>
+            </div>
           </div>
         </div>
         <details id="sheet-entry-piano" class="sheet-advanced-options sheet-entry-piano">
@@ -97,7 +103,6 @@
           <label for="sheet-key-signature">Key signature<select id="sheet-key-signature"><option value="C">C major / A minor</option><option value="G">G major / E minor</option><option value="D">D major / B minor</option><option value="A">A major / F♯ minor</option><option value="E">E major / C♯ minor</option><option value="B">B major / G♯ minor</option><option value="F#">F♯ major / D♯ minor</option><option value="C#">C♯ major / A♯ minor</option><option value="F">F major / D minor</option><option value="Bb">B♭ major / G minor</option><option value="Eb">E♭ major / C minor</option><option value="Ab">A♭ major / F minor</option><option value="Db">D♭ major / B♭ minor</option><option value="Gb">G♭ major / E♭ minor</option><option value="Cb">C♭ major / A♭ minor</option></select></label>
           <label for="sheet-time-signature">Time signature<select id="sheet-time-signature"><option>2/2</option><option>2/4</option><option>3/4</option><option selected>4/4</option><option>5/4</option><option>6/8</option><option>7/8</option><option>9/8</option><option>12/8</option></select></label>
           <label for="sheet-grid">Snap to grid<select id="sheet-grid"><option value="auto">Auto</option><option value="4">Sixteenth notes</option><option value="8">Thirty-second notes</option><option value="12">Triplet grid</option></select></label>
-          <label for="sheet-zoom">Staff zoom <output id="sheet-zoom-value">85%</output><input id="sheet-zoom" type="range" min="60" max="150" step="5" value="85"></label>
           <label class="sheet-rest-option" for="sheet-horizontal"><input id="sheet-horizontal" type="checkbox"> Drag to change beat</label>
           <label class="sheet-rest-option" for="sheet-note-names"><input id="sheet-note-names" type="checkbox" checked> Show pitch labels on selection</label>
         </div></details>

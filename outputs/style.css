@@ -788,6 +788,16 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 .sheet-paper-option{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 8px;border:1px solid #405e89;border-radius:8px;color:#e0eaff;font-size:11px;font-weight:700;cursor:pointer}
 .sheet-paper-option input{margin:0;accent-color:#a394ff}
 .sheet-paper-option:focus-within{outline:2px solid #c7b4ff;outline-offset:2px}
+.sheet-zoom,.sheet-zoom-slider{display:inline-flex;align-items:center;gap:6px}
+.sheet-zoom{max-width:100%;color:#e0eaff}
+.sheet-zoom-slider{font-size:11px;font-weight:700;white-space:nowrap;min-width:0}
+.sheet-zoom-slider input{width:clamp(52px,12vw,110px);margin:0;accent-color:#b2a3ff}
+.sheet-zoom-slider output{display:inline-block;min-width:4ch;text-align:right;font:600 11px 'DM Mono',monospace}
+.sheet-zoom button{min-width:36px;min-height:36px;padding:4px 8px;border:1px solid #405e89;border-radius:8px;background:#132c4b;color:#e4efff;font:700 12px 'DM Sans',sans-serif;cursor:pointer;touch-action:manipulation}
+.sheet-zoom button:not(:disabled):hover{border-color:#98b9ed;background:#214475}
+.sheet-zoom button:disabled{opacity:.45;cursor:default}
+.sheet-zoom :is(button,input):focus-visible{outline:2px solid #c7b4ff;outline-offset:2px}
+.sheet-staff-viewport{overflow-anchor:none}
 #sheet-measure-count{color:#ddd3ff;font:600 11px 'DM Mono',monospace}
 .sheet-measure-button{cursor:pointer;outline:none}
 .sheet-measure-button rect{fill:transparent}

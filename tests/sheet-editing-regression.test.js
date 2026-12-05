@@ -100,6 +100,7 @@ function createEditor(notes, initialClef = 'treble') {
     clef: initialClef, instrument: 'piano', 'time-signature': '4/4', 'key-signature': 'C',
     duration: '1', dots: '0', voice: '1', tempo: '120', accidental: 'none',
   })) control(`#sheet-${name}`).value = value;
+  Object.assign(control('#sheet-zoom'), { value: '100', min: '50', max: '150', step: '5', defaultValue: '85' });
   control('#sheet-note-names').checked = true;
   const document = {
     addEventListener() {},

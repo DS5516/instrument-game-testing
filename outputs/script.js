@@ -1402,6 +1402,101 @@ function sheetStaffPoint(event){
     const local=point.matrixTransform(matrix.inverse());return Number.isFinite(local.x)&&Number.isFinite(local.y)?{x:local.x,y:local.y}:null
   }catch{return null}
 }
+function sheetVisibleViewport(viewport){
+  const rect=viewport?.getBoundingClientRect?.();
+  if(!rect||!viewport.clientWidth||!viewport.clientHeight)return null;
+  const left=rect.left+(viewport.clientLeft||0),top=rect.top+(viewport.clientTop||0);
+  return {left,top,width:viewport.clientWidth,height:viewport.clientHeight};
+}
+
+function sheetPointOnScreen(svg,matrix,x,y){
+  if(!matrix)return null;
+  const point=svg.createSVGPoint();
+  point.x=x;point.y=y;
+  const client=point.matrixTransform(matrix);
+  return Number.isFinite(client.x)&&Number.isFinite(client.y)?client:null;
+}
+
+function sheetScrollScore(viewport,dx,dy,behavior){
+  if(!viewport.scrollTo)return false;
+  const left=Math.min(Math.max(0,viewport.scrollWidth-viewport.clientWidth),Math.max(0,viewport.scrollLeft+dx));
+  const top=Math.min(Math.max(0,viewport.scrollHeight-viewport.clientHeight),Math.max(0,viewport.scrollTop+dy));
+  if(Math.abs(left-viewport.scrollLeft)<1&&Math.abs(top-viewport.scrollTop)<1)return false;
+  viewport.scrollTo({left,top,behavior});
+  return true;
+}
+
+function sheetFindZoomAnchor(svg,layout){
+  const frame=sheetVisibleViewport(svg.parentElement);
+  if(!frame)return null;
+  const point=sheetStaffPoint({clientX:frame.left+frame.width/2,clientY:frame.top+frame.height/2});
+  if(!point)return null;
+  const row=Math.min(layout.systemCount-1,Math.max(0,Math.floor(point.y/layout.height)));
+  const first=row*layout.measuresPerSystem;
+  const last=Math.min(layout.measureCount-1,first+layout.measuresPerSystem-1);
+  let measure=first;
+  while(measure<last){
+    const box=sheetMeasureBox(measure,layout);
+    if(point.x<box.x+box.width)break;
+    measure++;
+  }
+  const start=measure*layout.measureBeats,end=start+layout.measureBeats-1e-6;
+  const beat=Math.max(start,Math.min(end,sheetXToBeat(point.x,measure,layout)));
+  return {beat,yRatio:Math.max(0,Math.min(1,(point.y-row*layout.height)/layout.height))};
+}
+
+function sheetRestoreZoomAnchor(svg,layout,anchor){
+  const viewport=svg.parentElement,frame=sheetVisibleViewport(viewport),matrix=svg.getScreenCTM();
+  if(!frame)return;
+  const y=(sheetBeatSystem(anchor.beat,layout)+anchor.yRatio)*layout.height;
+  const client=sheetPointOnScreen(svg,matrix,sheetBeatToX(anchor.beat,layout),y);
+  if(client)sheetScrollScore(viewport,client.x-frame.left-frame.width/2,client.y-frame.top-frame.height/2,'instant');
+}
+
+function setupSheetZoom(svg){
+  const input=document.querySelector('#sheet-zoom');
+  const output=document.querySelector('#sheet-zoom-value');
+  const decrease=document.querySelector('#sheet-zoom-out');
+  const increase=document.querySelector('#sheet-zoom-in');
+  const reset=document.querySelector('#sheet-zoom-reset');
+  const min=Number(input.min),max=Number(input.max),step=Number(input.step);
+  const initial=Number(input.defaultValue);
+  let frame=null;
+
+  function updateControls(){
+    const value=Number(input.value);
+    output.textContent=value+'%';
+    input.setAttribute('aria-valuetext',value+' percent');
+    decrease.disabled=value<=min;
+    increase.disabled=value>=max;
+    reset.disabled=value===initial;
+  }
+
+  function updateView(){
+    updateControls();
+    if(frame!==null)return;
+    frame=requestAnimationFrame(()=>{
+      frame=null;
+      const anchor=sheetFindZoomAnchor(svg,sheetDisplayLayout());
+      sheetDragState=null;
+      renderSheetStaff();
+      if(anchor)sheetRestoreZoomAnchor(svg,sheetDisplayLayout(),anchor);
+      sheetRefreshHover();
+    });
+  }
+
+  input.addEventListener('input',updateView);
+  for(const [button,amount] of [[decrease,-step],[increase,step]]){
+    button.addEventListener('click',()=>{
+      const target=Math.max(min,Math.min(max,Number(input.value)+amount));
+      input.value=String(target);
+      updateView();
+    });
+  }
+  reset.addEventListener('click',()=>{input.value=String(initial);updateView()});
+  updateControls();
+}
+
 function sheetNoteHitTarget(target){
   const hit=target?.closest?.('.sheet-notehead,.sheet-note-label,.sheet-rest-glyph,.sheet-rest-block');
   return hit?.closest('[data-sheet-note-id]')||null;
@@ -2672,10 +2767,7 @@ function setupSheetMusicEditor(){
     if(id==='sheet-time-signature')updateSheetEditButtons();
   }));
   document.querySelector('#sheet-clef').addEventListener('input',sheetChangeClef);
-  document.querySelector('#sheet-zoom').addEventListener('input',event=>{
-    document.querySelector('#sheet-zoom-value').textContent=event.target.value+'%';
-    renderSheetStaff();
-  });
+  setupSheetZoom(svg);
   document.querySelector('#sheet-eraser').addEventListener('change',event=>{
     svg.classList.toggle('erasing',event.target.checked);
     sheetPreviewClientPoint=null;updateSheetPreview(null);

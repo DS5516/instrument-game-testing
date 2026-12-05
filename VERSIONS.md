@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Score layout and entry, round 3 — Automatic rests (2026-12-05)
+
+- Show rests in unoccupied portions of written measures, including full-bar rests for empty measures within the score. Preserve authored rests and leave the spare editing measure blank.
+- Passed 101 automated checks, including compound meter, chords, multiple voices, sustained notes across barlines, and read-only score rests.
+
 ## Score layout and entry, round 2 — Compact score spacing (2026-12-05)
 
 - Keep an extra writable bar at the end of the score, end partial rows at their last bar, and omit the editor's spare bars from print. Tighten the spacing above the score.

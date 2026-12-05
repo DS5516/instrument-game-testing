@@ -1039,6 +1039,82 @@ function sheetEngravedNotes(notes,measureBeats){
     return pieces;
   }).sort((a,b)=>a.beat-b.beat||a.step-b.step);
 }
+function sheetImplicitRestPieces(start,end,measureStart,pulse,splitPulses){
+  const positions=[start,end];
+  const firstPulse=Math.ceil((start-measureStart-1e-7)/pulse);
+  const lastPulse=Math.floor((end-measureStart+1e-7)/pulse);
+  // Whole interior pulses can share a rest in simple meter. Partial beats and
+  // compound beats keep their boundaries visible.
+  for(let pulseIndex=firstPulse;pulseIndex<=lastPulse;pulseIndex++){
+    if(!splitPulses&&pulseIndex!==firstPulse&&pulseIndex!==lastPulse)continue;
+    const at=measureStart+pulseIndex*pulse;
+    if(at>start+1e-7&&at<end-1e-7)positions.push(at);
+  }
+  positions.sort((a,b)=>a-b);
+  const pieces=[];
+  for(let index=1;index<positions.length;index++){
+    let beat=positions[index-1];
+    const duration=positions[index]-beat;
+    for(const value of sheetDurationPieces(duration,false)){
+      const written=sheetNoteValue(value.baseBeats,value.dots,value.triplet);
+      // An imported off-grid gap may have no equivalent symbol in this editor.
+      if(sheetSameBeat(written.durationBeats,value.durationBeats))pieces.push({...value,beat});
+      beat+=value.durationBeats;
+    }
+  }
+  return pieces;
+}
+function sheetImplicitRests(notes,timeSignature){
+  const [count,denominator]=timeSignature.split('/').map(Number);
+  const unit=4/denominator,measureBeats=count*unit;
+  if(!(measureBeats>0)||!Number.isFinite(measureBeats))return [];
+  const compound=denominator>=8&&count>=6&&count%3===0;
+  const pulse=compound?unit*3:unit;
+  const coverage=new Map(),usedVoices=new Set();
+  let lastMeasure=-1;
+  for(const note of notes){
+    const beat=Number(note.beat),end=beat+Number(note.durationBeats);
+    if(beat<0||!Number.isFinite(end)||end<=beat+1e-7)continue;
+    const voice=Number(note.voice)===2?2:1;
+    usedVoices.add(voice);
+    const first=sheetMeasureIndex(beat,measureBeats),last=Math.ceil((end-1e-7)/measureBeats)-1;
+    for(let measure=first;measure<=last;measure++){
+      if(!coverage.has(measure))coverage.set(measure,new Map());
+      const voices=coverage.get(measure);
+      if(!voices.has(voice))voices.set(voice,[]);
+      const measureStart=measure*measureBeats;
+      voices.get(voice).push([Math.max(beat,measureStart),Math.min(end,measureStart+measureBeats)]);
+    }
+    lastMeasure=Math.max(lastMeasure,last);
+  }
+  const rests=[];
+  const fill=(pieces,measure,voice,step)=>rests.push(...pieces.map(piece=>({
+    ...piece,measure,voice,step,rest:true,id:`implicit:${measure}:${voice}:${piece.beat}`,
+  })));
+  for(let measure=0;measure<=lastMeasure;measure++){
+    const first=measure*measureBeats,last=first+measureBeats,voices=coverage.get(measure);
+    if(!voices){
+      fill([{beat:first,baseBeats:4,dots:0,durationBeats:measureBeats,wholeMeasure:true}],measure,usedVoices.has(1)?1:2,4);
+      continue;
+    }
+    for(const voice of [1,2]){
+      const spans=voices.get(voice);
+      if(!spans)continue;
+      const step=voices.size===1?4:voice===1?6:2;
+      const gap=(from,to)=>{
+        if(to<=from+1e-7)return;
+        fill(sheetImplicitRestPieces(from,to,first,pulse,compound||count===2),measure,voice,step);
+      };
+      let covered=first;
+      for(const [start,end] of spans.sort((a,b)=>a[0]-b[0])){
+        gap(covered,start);
+        covered=Math.max(covered,end);
+      }
+      gap(covered,last);
+    }
+  }
+  return rests;
+}
 function sheetCanTie(source,target){
   return !!(source&&target&&!source.rest&&!target.rest&&source.step===target.step
     &&target.beat>source.beat
@@ -1580,6 +1656,17 @@ function sheetAppendHeading(svg,width){
   svg.append(sheetSvgElement('text',{x:width/2,y:22,'text-anchor':'middle',class:'sheet-svg-title'},title));
   if(composer)svg.append(sheetSvgElement('text',{x:width/2,y:42,'text-anchor':'middle',class:'sheet-svg-composer'},composer));
 }
+function sheetRenderImplicitRests(svg,rests,layout,row,interactive){
+  const rowRests=rests.filter(rest=>sheetBeatSystem(rest.beat,layout)===row);
+  for(const rest of rowRests){
+    const box=sheetMeasureBox(rest.measure,layout);
+    const x=rest.wholeMeasure?box.x+box.width/2:sheetBeatToX(rest.beat,layout);
+    const group=sheetSvgElement('g',{class:'sheet-implicit-rest','pointer-events':'none','aria-hidden':'true',opacity:interactive?0.58:1});
+    sheetRenderNoteSymbols(group,rest,x,sheetStepToY(rest.step,layout),rest.step,layout);
+    svg.append(group);
+  }
+  return rowRests;
+}
 function renderSheetStaff({resetPitchRange=false}={}){
   const svg=document.querySelector('#sheet-staff');if(!svg)return;
   const focusedNoteId=document.activeElement?.closest?.('[data-sheet-note-id]')?.dataset.sheetNoteId;
@@ -1589,6 +1676,7 @@ function renderSheetStaff({resetPitchRange=false}={}){
   const {width,height,systemCount,zoom}=layout;
   const resolved=sheetResolveNotes(),marks=sheetMeasureMarks(resolved,layout.measureBeats);
   const engraved=sheetEngravedNotes(resolved,layout.measureBeats);
+  const implicitRests=sheetImplicitRests(resolved,sheetTimeSignature());
   svg.replaceChildren();
   svg.setAttribute('viewBox',`0 0 ${width} ${height*systemCount}`);
   svg.setAttribute('width',width*zoom);
@@ -1599,7 +1687,7 @@ function renderSheetStaff({resetPitchRange=false}={}){
     const system=sheetSvgElement('g',{class:'sheet-system',transform:`translate(0 ${row*height})`});
     system.append(sheetSvgElement('rect',{width,height,class:'sheet-page-background'}));
     if(row===0)sheetAppendHeading(system,width);
-    sheetRenderSystem(system,layout,engraved,row,marks);
+    sheetRenderSystem(system,layout,engraved,row,marks,true,implicitRests);
     svg.append(system);
   }
   const cursor=sheetSvgElement('line',{id:'sheet-playhead',class:'sheet-playhead',visibility:'hidden'});
@@ -1622,7 +1710,7 @@ function sheetRefreshHover(){
   updateSheetPreview(overStaff&&!sheetLinkDraft&&!document.querySelector('#sheet-eraser').checked&&!sheetNoteHitTarget(target)
     ?sheetSnapPoint({clientX:point.x,clientY:point.y}):null);
 }
-function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
+function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true,implicitRests=[]){
   const clef=sheetClef(),{top,bottom,measureBeats,signatureX,measuresPerSystem}=layout;
   const right=sheetSystemRight(row,layout),width=right+24;
   const firstMeasure=row*measuresPerSystem;
@@ -1665,6 +1753,7 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
     }
   }
   svg.append(sheetSvgElement('line',{x1:right,y1:top,x2:right,y2:bottom,class:'sheet-bar-line'}));
+  const rowRests=sheetRenderImplicitRests(svg,implicitRests,layout,row,interactive);
   const {headOffsets,chordStems,hasTwoVoices}=sheetChordLayout(resolved,layout);
   const notesWithStems=resolved.filter(note=>chordStems.get(note.id)?.draw!==false);
   const beams=[1,2].flatMap(voice=>sheetBeamGroups(notesWithStems.filter(note=>(note.voice||1)===voice),sheetTimeSignature()));
@@ -1701,7 +1790,8 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
     g.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();sheetSelectOrLink(logicalId,note.beat)}});svg.append(g);
   });
   sheetRenderLinks(svg,allNotes,layout,row);
-  sheetRenderTriplets(svg,resolved,layout);
+  const tuplets=[...resolved,...rowRests.filter(rest=>rest.triplet)].sort((a,b)=>a.beat-b.beat||a.step-b.step);
+  sheetRenderTriplets(svg,tuplets,layout);
   for(const note of resolved)if(note.hairpin){
     const endpoint=allNotes.find(item=>item.beat>note.beat&&item.dynamic)?.beat??(Math.floor(note.beat/measureBeats)+1)*measureBeats;
     const x1=sheetBeatToX(note.beat,layout)+(note.dynamic?20:0),x2=sheetBeatSystem(endpoint,layout)===row?sheetBeatToX(endpoint,layout)-6:right,y=bottom+54;
@@ -2060,13 +2150,14 @@ function sheetBuildPrintPages(){
   const layout={...base,measuresPerSystem,measureCount:scoreMeasures,...horizontal};
   const notes=sheetResolveNotes(),marks=sheetMeasureMarks(notes,layout.measureBeats);
   const engraved=sheetEngravedNotes(notes,layout.measureBeats);
+  const implicitRests=sheetImplicitRests(notes,sheetTimeSignature());
   const pages=document.createElement('section');
   pages.id='sheet-print-preview';
   for(let row=0;row<systemLimit;row++){
     const printed=sheetSvgElement('svg',{viewBox:`0 0 ${layout.width} ${layout.height}`,class:'sheet-printed-system'});
     printed.append(sheetSvgElement('rect',{width:layout.width,height:layout.height,class:'sheet-page-background'}));
     if(row===0)sheetAppendHeading(printed,layout.width);
-    sheetRenderSystem(printed,layout,engraved,row,marks,false);
+    sheetRenderSystem(printed,layout,engraved,row,marks,false,implicitRests);
     pages.append(printed);
   }
   return pages;

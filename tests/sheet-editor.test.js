@@ -30,6 +30,7 @@ class TestElement {
     this.classList = {
       add: name => this.classes.add(name),
       remove: name => this.classes.delete(name),
+      contains: name => this.classes.has(name),
       toggle: (name, enabled) => enabled ? this.classes.add(name) : this.classes.delete(name),
     };
   }
@@ -105,6 +106,7 @@ function createEditor({musicXml=SheetMusicXML,storage=new Map()}={}) {
   control('time-signature').options = [{ value: '4/4' }];
 
   const timers = new Map();
+  const documentEvents = new Map();
   const audioEvents = [];
   let now = 0;
   let sequence = 0;
@@ -117,6 +119,7 @@ function createEditor({musicXml=SheetMusicXML,storage=new Map()}={}) {
 
   const sandbox = {
     document: {
+      addEventListener: (type, callback) => documentEvents.set(type, callback),
       querySelector: selector => nodes.get(selector) || svg.querySelector(selector),
       querySelectorAll: selector => selector.includes('.sheet-note') ? svg.findAll(element =>
         element.classes.has('sheet-note') && (!selector.includes('.playing') || element.classes.has('playing'))) : [],
@@ -183,8 +186,15 @@ function createEditor({musicXml=SheetMusicXML,storage=new Map()}={}) {
     return cursorSeen;
   }
 
+  function keydown(key, fields={}) {
+    let prevented=false;
+    const event={key,target:nodes.get('#composer-page'),preventDefault(){prevented=true},...fields};
+    documentEvents.get('keydown')(event);
+    return prevented;
+  }
   return {
-    run, svg, viewport, control, input, toggle, press, pointer, advancePlayback, audioEvents, storage,
+    run, svg, viewport, control, input, toggle, press, pointer, keydown, advancePlayback, audioEvents, storage,
+    composer:nodes.get('#composer-page'),
     notes: () => JSON.parse(run('JSON.stringify(sheetNotes)')),
     systems: () => svg.findAll(element => element.classes.has('sheet-system')),
   };
@@ -754,6 +764,54 @@ test('Play from a rest is silent and Resume keeps the selected position and temp
   await new Promise(resolve=>setImmediate(resolve));
   editor.advancePlayback();
   assert.deepEqual(editor.audioEvents.map(({kind,time,midi})=>[kind,time,midi]),[['start',1150,65],['stop',2150,65]]);
+});
+
+test('C through B enter written notes using the current duration and key signature', () => {
+  const editor=createEditor();
+  editor.input('key-signature','G').fire('input');
+  editor.input('duration',.5);
+  editor.input('dots',1);
+  for(const key of 'cDeFgAb')assert.equal(editor.keydown(key),true);
+  assert.deepEqual(editor.notes().map(note=>note.beat),[0,.75,1.5,2.25,3,3.75,4.5]);
+  assert.ok(editor.notes().every(note=>note.durationBeats===.75));
+  assert.deepEqual(Array.from(editor.run('sheetResolveNotes().map(note=>note.label)')),['C4','D4','E4','F♯4','G4','A4','B4']);
+  assert.match(editor.control('current-note').textContent,/Added B4.*Dotted eighth/);
+});
+
+test('keyboard entry starts in the selected bar and leaves existing voices and beats in place', () => {
+  const editor=createEditor();
+  editor.input('clef','bass').fire('input');
+  editor.pointer(5,0);
+  editor.svg.find(node=>node.attrs['data-sheet-measure']==='1').fire('click',{stopPropagation(){}});
+  editor.keydown('c');
+  editor.keydown('d');
+  editor.input('voice',2);
+  editor.keydown('e');
+  assert.deepEqual(editor.notes().map(note=>[note.beat,note.voice]),[[5,1],[4,1],[6,1],[4,2]]);
+  assert.deepEqual(Array.from(editor.run('sheetResolveNotes().map(note=>note.label)')),['C3','E3','G2','D3']);
+  editor.press('undo');
+  assert.deepEqual(editor.notes().map(note=>note.beat),[5,4,6]);
+  editor.press('new');
+  editor.keydown('c');
+  assert.equal(editor.notes()[0].beat,0);
+  assert.equal(editor.run('sheetResolveNotes()[0].label'),'C4');
+});
+
+test('keyboard entry leaves form inputs, shortcuts, and other modes alone', () => {
+  const editor=createEditor();
+  assert.equal(editor.keydown('c',{target:{closest:()=>({})}}),false);
+  assert.equal(editor.keydown('c',{ctrlKey:true}),false);
+  assert.equal(editor.keydown('d',{metaKey:true}),false);
+  assert.equal(editor.keydown('e',{altKey:true}),false);
+  assert.equal(editor.keydown('f',{isComposing:true}),false);
+  assert.equal(editor.keydown('g',{defaultPrevented:true}),false);
+  editor.keydown('a',{repeat:true});
+  editor.toggle('eraser',true);
+  editor.keydown('b');
+  editor.toggle('eraser',false);
+  editor.composer.classList.add('hidden');
+  assert.equal(editor.keydown('a'),false);
+  assert.deepEqual(editor.notes(),[]);
 });
 
 test('entry and playback tools precede the staff while optional notation follows it', () => {

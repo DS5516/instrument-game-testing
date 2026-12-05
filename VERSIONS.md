@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Score layout and entry, round 4 — Letter-key note entry (2026-12-05)
+
+- Enter C through B with the computer keyboard. Entry follows the selected voice, notation tools, and available beats, and participates in Undo and Redo.
+- Passed 104 automated checks, including key signatures, intentional accidentals, entry from a selected measure, and key isolation from form fields and other screens.
+
 ## Score layout and entry, round 3 — Automatic rests (2026-12-05)
 
 - Show rests in unoccupied portions of written measures, including full-bar rests for empty measures within the score. Preserve authored rests and leave the spare editing measure blank.

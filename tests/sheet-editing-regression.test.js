@@ -102,6 +102,7 @@ function createEditor(notes, initialClef = 'treble') {
   })) control(`#sheet-${name}`).value = value;
   control('#sheet-note-names').checked = true;
   const document = {
+    addEventListener() {},
     querySelector: control,
     querySelectorAll: selector => selector === '#sheet-staff .sheet-note' ? svg.querySelectorAll('.sheet-note') : [],
     createElementNS: (_namespace, tag) => new ElementStub(tag),

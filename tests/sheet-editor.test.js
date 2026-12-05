@@ -141,8 +141,8 @@ function createEditor({musicXml=SheetMusicXML,storage=new Map()}={}) {
     cancelAnimationFrame: id => timers.delete(id),
     ensureAudioReady: async () => true,
     loadInstrument: async () => null,
-    playInstrumentNote(instrument, midi) {
-      audioEvents.push({ kind: 'start', time: now, midi });
+    playInstrumentNote(instrument, midi, _level, control, judge) {
+      audioEvents.push({ kind: 'start', time: now, midi, instrument, control, judge });
       return { instrument, midi };
     },
     playDrum(part) {
@@ -857,6 +857,52 @@ test('octave arrows and buttons set the written pitch, clamp limits, and reset f
   assert.equal(octave(),'Octave 1');
   editor.press('new');
   assert.equal(octave(),'Octave 4');
+});
+
+test('the optional entry piano writes the selected exact pitches and auditions without game judging', async () => {
+  const editor=createEditor();
+  const piano=editor.control('entry-piano'),keyboard=editor.control('piano-keys');
+  assert.equal(keyboard.children.length,0);
+  assert.ok(!piano.open);
+  editor.input('key-signature','G').fire('input');
+  editor.keydown('4');
+  piano.open=true;
+  piano.fire('toggle');
+  const key=midi=>keyboard.find(button=>button.attrs['data-midi']===String(midi));
+  assert.equal(keyboard.children.length,12);
+  assert.equal(key(65).textContent,'F4');
+  assert.equal(key(66).textContent,'F♯4');
+  key(65).fire('click');
+  await new Promise(resolve=>setImmediate(resolve));
+  editor.advancePlayback(125);
+  key(66).fire('click');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(editor.notes().map(note=>[note.beat,note.durationBeats,note.accidental]),[[0,.5,'natural'],[.5,.5,'sharp']]);
+  assert.deepEqual(Array.from(editor.run('sheetResolveNotes().map(note=>note.midi)')),[65,66]);
+  assert.deepEqual(editor.audioEvents.filter(event=>event.kind==='start').map(({midi,instrument,judge})=>[midi,instrument,judge]),[[65,'piano',false],[66,'piano',false]]);
+  piano.open=false;
+  piano.fire('toggle');
+  assert.deepEqual(editor.audioEvents.filter(event=>event.kind==='stop').map(event=>event.midi),[65,66]);
+});
+
+test('entry piano follows the chosen octave and flats and cancels a preview when closed', async () => {
+  const editor=createEditor();
+  const piano=editor.control('entry-piano'),keyboard=editor.control('piano-keys');
+  piano.open=true;
+  piano.fire('toggle');
+  editor.input('key-signature','F').fire('input');
+  editor.keydown('ArrowUp');
+  const flat=keyboard.find(button=>button.attrs['data-midi']==='82');
+  assert.equal(flat.textContent,'B♭5');
+  editor.toggle('place-rest',true);
+  flat.fire('click');
+  assert.equal(editor.notes()[0].rest,false);
+  assert.equal(editor.notes()[0].accidental,'none');
+  assert.equal(editor.run('sheetResolveNotes()[0].label'),'B♭5');
+  piano.open=false;
+  piano.fire('toggle');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(editor.audioEvents,[]);
 });
 
 test('entry and playback tools precede the staff while optional notation follows it', () => {

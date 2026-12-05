@@ -895,6 +895,7 @@ let sheetLinkDraft=null;
 let sheetRenderedClef='treble';
 let sheetFocusedMeasure=null,sheetFocusedBeat=null;
 let sheetEntryOctaveOverride=null;
+let sheetPianoPreviewRequest=0,sheetPianoPreviewVoice=null;
 let sheetReleaseClick=null;
 function sheetClone(value){return JSON.parse(JSON.stringify(value))}
 function sheetInstrument(){return document.querySelector('#sheet-instrument').value}
@@ -1930,6 +1931,7 @@ function sheetUpdateEntryOctaveControls(){
   if(output.textContent!==label)output.textContent=label;
   document.querySelector('#sheet-octave-down').disabled=octave<=sheetMinEntryOctave;
   document.querySelector('#sheet-octave-up').disabled=octave>=sheetMaxEntryOctave;
+  if(document.querySelector('#sheet-entry-piano').open)renderSheetEntryPiano();
 }
 function sheetAdjustEntryOctave(change){
   sheetEntryOctaveOverride=Math.max(sheetMinEntryOctave,Math.min(sheetMaxEntryOctave,sheetEntryOctave()+change));
@@ -1954,6 +1956,66 @@ function sheetHandleEntryKey(event){
   if(sheetDragState||sheetLinkDraft||document.querySelector('#sheet-eraser').checked)return;
   const step=sheetStaffStepForPitch(letter,sheetEntryOctave());
   sheetCommitPlacement(sheetEntryAt({step},{sequential:true}));
+}
+function sheetPianoPitch(octave,semitone,keySignature){
+  const flats={1:'D',3:'E',6:'G',8:'A',10:'B'};
+  const useFlat=sheetKeySignatureCounts[keySignature]<0&&Object.hasOwn(flats,semitone);
+  const [letter,accidental]=useFlat?[flats[semitone],'flat']:sheetMidiSpelling[semitone];
+  const sign=accidental==='flat'?'♭':accidental==='sharp'?'♯':'';
+  return {letter,octave,accidental,midi:12*(octave+1)+semitone,label:letter+sign+octave};
+}
+function sheetSilenceEntryPiano(){
+  sheetPianoPreviewRequest++;
+  if(!sheetPianoPreviewVoice)return;
+  stopVoice(sheetPianoPreviewVoice,false,.025);
+  sheetPianoPreviewVoice=null;
+}
+async function sheetPreviewEntryPiano(midi){
+  sheetSilenceEntryPiano();
+  const request=sheetPianoPreviewRequest;
+  if(!await ensureAudioReady()||request!==sheetPianoPreviewRequest||sheetPlaybackSession)return;
+  if(!document.querySelector('#sheet-entry-piano').open||document.querySelector('#composer-page').classList.contains('hidden'))return;
+  void loadInstrument('piano').catch(()=>{}); // A first tap can still play the built-in tone while samples load.
+  const voice=playInstrumentNote('piano',midi,.2,'Sheet piano',false,{holdSeconds:.25});
+  if(!voice)return;
+  sheetPianoPreviewVoice=voice;
+  setTimeout(()=>{if(sheetPianoPreviewVoice===voice)sheetSilenceEntryPiano()},250);
+}
+function sheetEnterPianoPitch(pitch){
+  if(sheetDragState||sheetLinkDraft||document.querySelector('#sheet-eraser').checked){
+    document.querySelector('#sheet-status').textContent='Finish editing the current mark before adding a piano note.';
+    return;
+  }
+  const step=sheetStaffStepForPitch(pitch.letter,pitch.octave);
+  const placement=sheetEntryAt({step},{sequential:true,rest:false});
+  // Use an accidental only if the score would otherwise sound a different pitch.
+  placement.accidental='none';
+  const id=Symbol('piano entry');
+  const resolved=sheetResolveNotes([...sheetNotes,{...placement,id}]).find(note=>note.id===id);
+  if(resolved?.midi!==pitch.midi)placement.accidental=pitch.accidental==='none'?'natural':pitch.accidental;
+  if(sheetCommitPlacement(placement))void sheetPreviewEntryPiano(pitch.midi);
+}
+function renderSheetEntryPiano(){
+  const keyboard=document.querySelector('#sheet-piano-keys');
+  const octave=sheetEntryOctave(),keySignature=document.querySelector('#sheet-key-signature').value;
+  const key=octave+':'+keySignature;
+  if(keyboard.getAttribute('data-sheet-piano-layout')===key)return;
+  keyboard.setAttribute('data-sheet-piano-layout',key);
+  keyboard.replaceChildren();
+  const blackSlots={1:1,3:2,6:4,8:5,10:6};
+  for(let semitone=0;semitone<12;semitone++){
+    const pitch=sheetPianoPitch(octave,semitone,keySignature);
+    const button=document.createElement('button');
+    button.type='button';
+    const black=blackSlots[semitone];
+    button.className='sheet-piano-key'+(black?' sheet-piano-black':'');
+    if(black)button.setAttribute('style','--sheet-key-position:'+(100*black/7)+'%');
+    button.setAttribute('data-midi',String(pitch.midi));
+    button.setAttribute('aria-label','Enter and play '+pitch.label);
+    button.textContent=pitch.label;
+    button.addEventListener('click',()=>sheetEnterPianoPitch(pitch));
+    keyboard.append(button);
+  }
 }
 function sheetPlacementConflict(note,notes=sheetNotes){
   return !sheetCanMoveTo(note,note.beat,note.step,notes);
@@ -2302,6 +2364,7 @@ function updateSheetTransport(){
   sheetUpdatePlaybackStartButtons();
 }
 function stopSheetPlayback(message='Stopped'){
+  sheetSilenceEntryPiano();
   const session=sheetPlaybackSession;if(session){session.timers.forEach(timer=>clearTimeout(timer));session.timers.clear();session.voices.forEach(voice=>stopVoice(voice,true,.025));session.voices.clear();if(session.frame)cancelAnimationFrame(session.frame)}
   sheetPlaybackSession=null;updateSheetTransport();const output=document.querySelector('#sheet-current-note');if(output)output.textContent=message;
   document.querySelectorAll('#sheet-staff .sheet-note.playing').forEach(note=>note.classList.remove('playing'));
@@ -2583,6 +2646,11 @@ function setupSheetMusicEditor(){
   });
   document.querySelector('#sheet-octave-down').addEventListener('click',()=>sheetAdjustEntryOctave(-1));
   document.querySelector('#sheet-octave-up').addEventListener('click',()=>sheetAdjustEntryOctave(1));
+  const piano=document.querySelector('#sheet-entry-piano');
+  piano.addEventListener('toggle',()=>{
+    if(piano.open)renderSheetEntryPiano();
+    else sheetSilenceEntryPiano();
+  });
   setupSheetPaperView(svg.parentElement);
   svg.addEventListener('click',sheetPlaceAt);
   svg.addEventListener('pointerdown',sheetHandlePointerDown);

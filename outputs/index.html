@@ -86,6 +86,11 @@
             <label class="sheet-paper-option" for="sheet-paper-view"><input id="sheet-paper-view" type="checkbox"> White paper</label>
           </div>
         </div>
+        <details id="sheet-entry-piano" class="sheet-advanced-options sheet-entry-piano">
+          <summary>Piano entry</summary>
+          <p class="sheet-hint">Play a key to hear it and write that pitch using the selected note length.</p>
+          <div id="sheet-piano-keys" class="sheet-piano-keys" role="group" aria-label="Piano keys for entering notes"></div>
+        </details>
         <div class="sheet-staff-viewport" tabindex="0" aria-label="Scrollable score"><svg id="sheet-staff" role="group" aria-label="Clickable five-line music staff"></svg></div>
         <details class="sheet-advanced-options"><summary>Notation settings</summary><div class="sheet-project-fields sheet-notation-fields">
           <label for="sheet-clef">Clef<select id="sheet-clef"><option value="treble">Treble clef</option><option value="bass">Bass clef</option></select></label>

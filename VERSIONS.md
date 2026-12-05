@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Score layout and entry, round 6 — Playable piano entry (2026-12-05)
+
+- Add an optional octave of piano keys below the score. Each key adds the pitch, uses the current note value, and briefly previews it with the piano engine. The written accidental follows the score when possible.
+- Passed 108 automated checks, including exact chromatic pitches, Undo, mocked piano audio, and cancellation when the piano closes or the score stops.
+
 ## Score layout and entry, round 5 — Duration and octave shortcuts (2026-12-05)
 
 - Use 1–6 for note values from whole through thirty-second and Up or Down for written octaves. Show the entry octave beside the notation tools.

@@ -777,6 +777,14 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 .sheet-octave-control button:hover:not(:disabled){border-color:#97b5f0;background:#214475}
 .sheet-octave-control button:focus-visible{outline:2px solid #c7b4ff;outline-offset:2px}
 .sheet-octave-control button:disabled{opacity:.45;cursor:not-allowed}
+.sheet-entry-piano{margin:4px 0 6px}
+.sheet-entry-piano .sheet-hint{margin:3px 0 6px}
+.sheet-piano-keys{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:min(100%,390px);min-height:78px;margin-bottom:4px}
+.sheet-piano-key{display:flex;align-items:flex-end;justify-content:center;min-width:0;min-height:78px;padding:6px 1px;border:1px solid #7991b3;border-radius:0 0 6px 6px;background:#f1f5fc;color:#132346;font:700 11px 'DM Sans',sans-serif;cursor:pointer;touch-action:manipulation}
+.sheet-piano-key:hover,.sheet-piano-key:active{background:#c6d8fa}
+.sheet-piano-key:focus-visible{outline:2px solid #9779ff;outline-offset:-3px}
+.sheet-piano-key.sheet-piano-black{position:absolute;z-index:1;top:0;left:var(--sheet-key-position);transform:translateX(-50%);width:10%;min-height:48px;background:#182642;color:#f5f8ff;border-color:#516b95}
+.sheet-piano-key.sheet-piano-black:hover,.sheet-piano-key.sheet-piano-black:active{background:#3d5380}
 .sheet-paper-option{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 8px;border:1px solid #405e89;border-radius:8px;color:#e0eaff;font-size:11px;font-weight:700;cursor:pointer}
 .sheet-paper-option input{margin:0;accent-color:#a394ff}
 .sheet-paper-option:focus-within{outline:2px solid #c7b4ff;outline-offset:2px}

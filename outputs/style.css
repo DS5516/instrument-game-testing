@@ -771,6 +771,10 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 @media(max-width:480px){.sheet-creator-card>.sheet-project-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sheet-score-info{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:6px 0}
 .sheet-score-info .sheet-hint{margin:0}
+.sheet-score-view-actions{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.sheet-paper-option{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 8px;border:1px solid #405e89;border-radius:8px;color:#e0eaff;font-size:11px;font-weight:700;cursor:pointer}
+.sheet-paper-option input{margin:0;accent-color:#a394ff}
+.sheet-paper-option:focus-within{outline:2px solid #c7b4ff;outline-offset:2px}
 #sheet-measure-count{color:#ddd3ff;font:600 11px 'DM Mono',monospace}
 .sheet-measure-button{cursor:pointer;outline:none}
 .sheet-measure-button rect{fill:transparent}
@@ -814,6 +818,23 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 .sheet-repeat-dot{fill:#dde9ff;pointer-events:none}
 .sheet-volta{stroke-width:1.4}
 .hide-note-names .sheet-note .sheet-note-label,.hide-note-names .sheet-note .sheet-note-label-bg{opacity:0}
+.sheet-staff-viewport.sheet-white-paper{background:#fff;border-color:#93a1b4;scrollbar-color:#8090a5 #f3f6fb}
+.sheet-white-paper :is(.sheet-page-background,.sheet-notehead.hollow){fill:#fff}
+.sheet-white-paper :is(.sheet-svg-title,.sheet-svg-composer,.sheet-clef-glyph,.sheet-key-symbol,.sheet-time-symbol,.sheet-measure-number,.sheet-rest-glyph,.sheet-rest-block,.sheet-accidental-symbol,.sheet-augmentation-dot,.sheet-tuplet-number,.sheet-tempo-mark,.sheet-dynamic,.sheet-repeat-dot,.sheet-notehead:not(.hollow)){fill:#1b2636}
+.sheet-white-paper :is(.sheet-staff-line,.sheet-bar-line,.sheet-ledger-line,.sheet-stem,.sheet-flag,.sheet-notehead,.sheet-beam,.sheet-tie,.sheet-slur,.sheet-tuplet-bracket,.sheet-repeat-bar,.sheet-volta){stroke:#253041}
+.sheet-white-paper .sheet-articulation{color:#253041}
+.sheet-white-paper .sheet-measure-button:is(:hover,:focus-visible,.current-measure) rect{fill:#ece6ff;stroke:#6650ad}
+.sheet-white-paper .sheet-measure-button:is(:hover,:focus-visible,.current-measure) .sheet-measure-number{fill:#362765}
+.sheet-white-paper .sheet-note-label{fill:#322360}
+.sheet-white-paper .sheet-note-label-bg{fill:#f2edff;stroke:#7862b9}
+.sheet-white-paper .sheet-note:is(.selected,:focus-visible) .sheet-notehead{stroke:#6243ad;filter:none}
+.sheet-white-paper .sheet-note:is(.selected,:focus-visible) :is(.sheet-rest-glyph,.sheet-rest-block){fill:#6243ad;filter:none}
+.sheet-white-paper .sheet-note-preview{opacity:.84}
+.sheet-white-paper .sheet-note-preview .sheet-notehead{stroke:#6243ad}
+.sheet-white-paper .sheet-note-preview .sheet-notehead:not(.hollow){fill:#a88ae3}
+.sheet-white-paper .sheet-note.playing .sheet-notehead{stroke:#005b92;filter:none}
+.sheet-white-paper .sheet-note.playing :is(.sheet-notehead:not(.hollow),.sheet-rest-glyph,.sheet-rest-block){fill:#036ba9}
+.sheet-white-paper .sheet-playhead{stroke:#006aaa}
 #sheet-print-preview{display:none}
 @media print{
   @page{margin:12mm}

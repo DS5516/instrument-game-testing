@@ -2329,8 +2329,21 @@ function setupSheetSymbolTools(){
   host.hidden=false;
   updateSheetSymbolTools();
 }
+function setupSheetPaperView(viewport){
+  const toggle=document.querySelector('#sheet-paper-view');
+  if(!toggle||!viewport)return;
+  const storageKey='instrument-testing-sheet-paper-v1';
+  try{toggle.checked=localStorage.getItem(storageKey)==='true'}catch{/* The view still works without storage. */}
+  const apply=()=>viewport.classList.toggle('sheet-white-paper',toggle.checked);
+  toggle.addEventListener('change',()=>{
+    apply();
+    try{localStorage.setItem(storageKey,String(toggle.checked))}catch{/* Keep the current view. */}
+  });
+  apply();
+}
 function setupSheetMusicEditor(){
   const svg=document.querySelector('#sheet-staff');
+  setupSheetPaperView(svg.parentElement);
   svg.addEventListener('click',sheetPlaceAt);
   svg.addEventListener('pointerdown',sheetHandlePointerDown);
   svg.addEventListener('pointermove',sheetHandlePointerMove);

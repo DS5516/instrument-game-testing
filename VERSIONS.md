@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Measure and playback improvements, round 6 — White paper (2026-12-05)
+
+- Add a White paper switch beside the staff. It changes the score colors only, leaves notes and geometry in place, and saves the choice separately from the composition.
+- Tested toggling, preference reload, New sheet, and independent print rendering.
+
 ## Measure and playback improvements, round 5 — Notation toolbar (2026-12-05)
 
 - Group note values, augmentation dots, accidentals, and rests into labeled symbol controls. Place Tie, Slur, and Clear links beside the existing editing buttons.

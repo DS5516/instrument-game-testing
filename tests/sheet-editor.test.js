@@ -83,7 +83,7 @@ class TestElement {
   }
 }
 
-function createEditor({musicXml=SheetMusicXML}={}) {
+function createEditor({musicXml=SheetMusicXML,storage=new Map()}={}) {
   const nodes = new Map([...html.matchAll(/id="(sheet-[^"]+|composer-page)"/g)]
     .map(([, id]) => ['#' + id, new TestElement(id)]));
   const svg = nodes.get('#sheet-staff');
@@ -104,7 +104,6 @@ function createEditor({musicXml=SheetMusicXML}={}) {
   toggle('note-names', true);
   control('time-signature').options = [{ value: '4/4' }];
 
-  const storage = new Map();
   const timers = new Map();
   const audioEvents = [];
   let now = 0;
@@ -421,6 +420,36 @@ test('tie and slur controls are accessible above the staff and retain their edit
   assert.equal(control('slur').attrs['aria-pressed'],'true');
   press('remove-links');
   assert.equal(control('slur').attrs['aria-pressed'],'false');
+});
+
+test('white paper view persists outside the score and keeps the same coordinates and print output', () => {
+  const { control, notes, pointer, press, run, storage, svg, viewport } = createEditor();
+  pointer(0,-2);
+  const originalNotes=notes(),originalViewBox=svg.attrs.viewBox;
+  const toggle=control('paper-view');
+  assert.equal(toggle.checked,false);
+  toggle.checked=true;
+  toggle.fire('change');
+  assert.ok(viewport.classes.has('sheet-white-paper'));
+  assert.equal(svg.attrs.viewBox,originalViewBox);
+  assert.deepEqual(notes(),originalNotes);
+  assert.equal(storage.get('instrument-testing-sheet-paper-v1'),'true');
+  assert.equal(storage.has('instrument-testing-sheet-projects-v1'),false);
+
+  const paperReload=createEditor({storage});
+  assert.ok(paperReload.control('paper-view').checked);
+  assert.ok(paperReload.viewport.classes.has('sheet-white-paper'));
+  assert.equal(paperReload.svg.attrs.viewBox,originalViewBox);
+  const printable=run('sheetBuildPrintPages()');
+  assert.ok(printable.children[0].classes.has('sheet-printed-system'));
+  assert.ok(!printable.children[0].classes.has('sheet-white-paper'));
+
+  press('new');
+  assert.ok(viewport.classes.has('sheet-white-paper'));
+  toggle.checked=false;
+  toggle.fire('change');
+  assert.ok(!viewport.classes.has('sheet-white-paper'));
+  assert.equal(storage.get('instrument-testing-sheet-paper-v1'),'false');
 });
 
 test('pausing and stopping release the current voice and cancel later notes', async () => {

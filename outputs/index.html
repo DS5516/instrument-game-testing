@@ -69,7 +69,10 @@
         </div>
         <div class="sheet-score-info">
           <p class="sheet-hint">Click the staff to add a note, or click a measure number to select it.</p>
-          <output id="sheet-measure-count" aria-live="polite">Measure 1</output>
+          <div class="sheet-score-view-actions">
+            <output id="sheet-measure-count" aria-live="polite">Measure 1</output>
+            <label class="sheet-paper-option" for="sheet-paper-view"><input id="sheet-paper-view" type="checkbox"> White paper</label>
+          </div>
         </div>
         <div class="sheet-staff-viewport" tabindex="0" aria-label="Scrollable score"><svg id="sheet-staff" role="group" aria-label="Clickable five-line music staff"></svg></div>
         <details class="sheet-advanced-options"><summary>Notation settings</summary><div class="sheet-project-fields sheet-notation-fields">

@@ -22,8 +22,8 @@ function extractFunction(name) {
 }
 
 const editorFunctions = [
-  'sheetClef', 'sheetStaffGeometry', 'sheetDisplayLayout', 'sheetStepToY', 'sheetYToStep',
-  'sheetLedgerSteps', 'sheetBeatToX', 'sheetBeatSystem', 'sheetStaffPoint', 'sheetSnapPoint', 'sheetSnapLocal',
+  'sheetClef', 'sheetMeasureIndex', 'sheetMeasureEngraving', 'sheetStaffGeometry', 'sheetDisplayLayout', 'sheetStepToY', 'sheetYToStep',
+  'sheetLedgerSteps', 'sheetMeasureBox', 'sheetInterpolate', 'sheetBeatToX', 'sheetXToBeat', 'sheetBeatSystem', 'sheetStaffPoint', 'sheetSnapPoint', 'sheetSnapLocal',
   'sheetHandlePointerUp', 'sheetDragTarget', 'sheetDragMoved', 'sheetBeatMeasure',
 ].map(extractFunction).join('\n');
 
@@ -152,7 +152,7 @@ test('pointer-up commits the final drag pitch in SVG coordinates', () => {
 test('a resized and zoomed second system snaps the same pitch to the correct measure', () => {
   clefInput.value = 'bass';
   sandbox.sheetNotes = [];
-  svg = {...transformedSvg(.75, .75, -325, -88),parentElement:{clientWidth:680}};
+  svg = {...transformedSvg(.75, .75, -325, -88),parentElement:{clientWidth:390}};
   const layout = api.sheetStaffGeometry();
   assert.equal(layout.measuresPerSystem, 1);
   const beat = 4.5;

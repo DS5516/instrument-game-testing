@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Score layout and entry, round 1 — Multiple measures per staff (2026-12-05)
+
+- Fit up to four measures on each system and give crowded beats additional space. Drawing, previewing, dragging, and clicking share the same beat coordinates.
+- Passed 96 automated checks, including wrapped treble and bass layout and forward and inverse positions for dense passages.
+
 ## 0.8.4 — Measure and playback improvements, round 7 — Playback from a selection (2026-12-05)
 
 - Add separate Play from note and Play from measure actions. The score can start from a chord, rest, or tied continuation, using the selected position's tempo and first occurrence through repeats.

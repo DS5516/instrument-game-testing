@@ -193,9 +193,9 @@ function createEditor({musicXml=SheetMusicXML,storage=new Map()}={}) {
 test('sheet editor wraps staff systems and preserves a two-voice composition with repeat endings', async () => {
   const editor = createEditor();
   const { run, svg, viewport, input, toggle, press, pointer, notes, systems } = editor;
-  assert.equal(run('sheetStaffGeometry().measuresPerSystem'), 2);
+  assert.equal(run('sheetStaffGeometry().measuresPerSystem'), 4);
   assert.equal(systems().length, 1);
-  viewport.clientWidth = 900;
+  viewport.clientWidth = 390;
   input('zoom', 100).fire('input');
   assert.equal(run('sheetStaffGeometry().measuresPerSystem'), 1);
   assert.equal(systems().length, 2);
@@ -277,7 +277,7 @@ test('a resize before redraw still places the note on the displayed measure and 
   const displayed = run('sheetStaffGeometry()');
   const x = run('sheetBeatToX(4.5)');
   const y = displayed.bottom - displayed.stepHeight*10;
-  viewport.clientWidth = 900;
+  viewport.clientWidth = 390;
 
   svg.fire('pointermove', {clientX:x*scaleX+offsetX,clientY:y*scaleY+offsetY});
   const preview = svg.querySelector('#sheet-note-preview');
@@ -577,6 +577,7 @@ test('print systems use the score and stay the same when display zoom changes', 
   editor.pointer(0,0);
   editor.pointer(4,1);
   editor.pointer(8,2);
+  editor.pointer(12,3);
   const description=()=>{
     const pages=editor.run('sheetBuildPrintPages()');
     return pages.children.map(system=>({
@@ -586,7 +587,7 @@ test('print systems use the score and stay the same when display zoom changes', 
     }));
   };
   const before=description();
-  assert.deepEqual(before.map(system=>system.notes),[2,1]);
+  assert.deepEqual(before.map(system=>system.notes),[3,1]);
   editor.viewport.clientWidth=600;
   editor.input('zoom',150).fire('input');
   assert.equal(editor.run('sheetDisplayLayout().measuresPerSystem'),1);
@@ -759,4 +760,26 @@ test('entry and playback tools precede the staff while optional notation follows
   assert.ok(position('sheet-play')>0&&position('sheet-play')<position('sheet-staff'));
   assert.ok(position('sheet-clef')>position('sheet-staff'));
   assert.ok(position('sheet-print')>position('sheet-staff'));
+});
+
+test('multiple measures share a staff and dense beats use the same forward and inverse positions', () => {
+  const editor=createEditor();
+  editor.viewport.clientWidth=1080;
+  editor.input('zoom',100).fire('input');
+  assert.equal(editor.run('sheetDisplayLayout().measuresPerSystem'),4);
+  editor.input('duration',.125);
+  editor.pointer(0,0);
+  editor.pointer(.125,1);
+  editor.pointer(.25,2);
+  editor.pointer(4,3);
+  editor.pointer(12,4);
+  const positions=editor.run(`[0,.125,.25,4,12].map(beat=>{
+    const layout=sheetDisplayLayout(),measure=sheetMeasureIndex(beat,layout.measureBeats),x=sheetBeatToX(beat,layout);
+    return [x,sheetXToBeat(x,measure,layout),sheetBeatSystem(beat,layout)];
+  })`);
+  assert.ok(positions[1][0]-positions[0][0]>=24);
+  assert.ok(positions[2][0]-positions[1][0]>=24);
+  assert.deepEqual(Array.from(positions,item=>item[1]),[0,.125,.25,4,12]);
+  assert.deepEqual(Array.from(positions,item=>item[2]),[0,0,0,0,0]);
+  assert.deepEqual(editor.notes().map(note=>note.beat),[0,.125,.25,4,12]);
 });

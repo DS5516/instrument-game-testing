@@ -1227,6 +1227,33 @@ function sheetResolveNotes(notes=sheetNotes,settings={}){
   return resolved;
 }
 let sheetRenderedLayout=null;
+function sheetMeasureEngraving(notes,measureBeats,left,measuresPerSystem,measureWidth,measureCount){
+  const onsets=new Map();
+  for(const note of notes){
+    const measure=sheetMeasureIndex(note.beat,measureBeats);
+    if(!onsets.has(measure))onsets.set(measure,new Set());
+    const local=note.beat-measure*measureBeats;
+    if(local>1e-7&&local<measureBeats-1e-7)onsets.get(measure).add(Math.round(local*1e7)/1e7);
+  }
+  const boxes=[],systemRight=[];
+  const padding=14,spacing=(measureWidth-padding*2)/measureBeats;
+  for(let measure=0;measure<measureCount;measure++){
+    const row=Math.floor(measure/measuresPerSystem);
+    const x=systemRight[row]??left;
+    const beats=[0,...[...(onsets.get(measure)||[])].sort((a,b)=>a-b),measureBeats];
+    const offsets=[padding];
+    for(let index=1;index<beats.length;index++){
+      const gap=beats[index]-beats[index-1];
+      // Leave room between written onsets without widening the empty parts of a dense bar.
+      const minimum=index===beats.length-1?10:24;
+      offsets.push(offsets.at(-1)+Math.max(minimum,gap*spacing));
+    }
+    const width=offsets.at(-1)+padding;
+    boxes.push({x,width,beats,offsets});
+    systemRight[row]=x+width;
+  }
+  return {boxes,systemRight,width:Math.max(left,...systemRight)+24};
+}
 function sheetStaffGeometry(notes=sheetNotes,previousLayout=null){
   const steps=notes.filter(note=>!note.rest).map(note=>Number(note.step)||0);
   const minStep=Math.min(previousLayout?.minStep??-6,...steps),maxStep=Math.max(previousLayout?.maxStep??14,...steps);
@@ -1236,14 +1263,15 @@ function sheetStaffGeometry(notes=sheetNotes,previousLayout=null){
   const meter=sheetTimeSignature(),hasTwoDigits=meter.split('/').some(number=>number.length>1);
   const signatureX=70+keyCount*13+(hasTwoDigits?24:15);
   // Leave room after the time signature for a left-offset chord head and its accidental.
-  const left=signatureX+46,measureBeats=sheetMeasureBeats(),measureWidth=20+measureBeats*144;
+  const left=signatureX+46,measureBeats=sheetMeasureBeats(),measureWidth=28+measureBeats*48;
   const zoom=(Number(document.querySelector('#sheet-zoom')?.value)||100)/100;
   const viewport=document.querySelector('#sheet-staff')?.parentElement?.clientWidth||1440;
   const measuresPerSystem=Math.max(1,Math.min(4,Math.floor((viewport/zoom-left-24)/measureWidth)));
   const lastMeasure=notes.reduce((max,note)=>Math.max(max,Math.floor((note.beat+1e-7)/measureBeats),Math.ceil((note.beat+note.durationBeats-1e-7)/measureBeats)-1),0);
   const systemCount=Math.ceil(Math.max(2,lastMeasure+2)/measuresPerSystem);
+  const horizontal=sheetMeasureEngraving(notes,measureBeats,left,measuresPerSystem,measureWidth,systemCount*measuresPerSystem);
   return {top,bottom,height,minStep,maxStep,stepHeight:sheetStaffStepHeight,lineSpacing:sheetStaffLineSpacing,left,signatureX,measureWidth,measureBeats,zoom,measuresPerSystem,systemCount,
-    width:left+measuresPerSystem*measureWidth+24};
+    ...horizontal};
 }
 function sheetDisplayLayout(){
   return sheetRenderedLayout||sheetStaffGeometry();
@@ -1260,9 +1288,29 @@ function sheetLedgerSteps(step){
   for(let ledger=first;value<0?ledger>=value:ledger<=value;ledger+=value<0?-2:2)steps.push(ledger);
   return steps;
 }
+function sheetMeasureBox(measure,layout){
+  const box=layout.boxes?.[measure];
+  if(box)return box;
+  const width=layout.measureWidth;
+  return {x:layout.left+(measure%(layout.measuresPerSystem||Infinity))*width,width,beats:[0,layout.measureBeats],offsets:[10,width-10]};
+}
+function sheetSystemRight(row,layout){
+  return layout.systemRight?.[row]??layout.width-24;
+}
+function sheetInterpolate(from,to,value){
+  let index=1;
+  while(index<from.length-1&&value>from[index])index++;
+  const ratio=(value-from[index-1])/(from[index]-from[index-1]);
+  return to[index-1]+ratio*(to[index]-to[index-1]);
+}
 function sheetBeatToX(beat,layout=sheetStaffGeometry()){
-  const measure=Math.floor((beat+1e-7)/layout.measureBeats),beatInMeasure=beat-measure*layout.measureBeats;
-  return layout.left+(measure%(layout.measuresPerSystem||Infinity))*layout.measureWidth+10+beatInMeasure/layout.measureBeats*(layout.measureWidth-20);
+  const measure=sheetMeasureIndex(beat,layout.measureBeats),beatInMeasure=beat-measure*layout.measureBeats;
+  const box=sheetMeasureBox(measure,layout);
+  return box.x+sheetInterpolate(box.beats,box.offsets,beatInMeasure);
+}
+function sheetXToBeat(x,measure,layout){
+  const box=sheetMeasureBox(measure,layout);
+  return measure*layout.measureBeats+sheetInterpolate(box.offsets,box.beats,x-box.x);
 }
 function sheetBeatSystem(beat,layout){
   return Math.floor((beat+1e-7)/(layout.measureBeats*(layout.measuresPerSystem||Infinity)));
@@ -1283,13 +1331,17 @@ function sheetSnapPoint(event,layout=sheetDisplayLayout()){
 function sheetSnapLocal(local,layout,voice=Number(document.querySelector('#sheet-voice')?.value)||1,excludeId=null){
   if(!local||local.y<0||local.x<layout.left)return null;
   const row=Math.floor(local.y/layout.height),localY=local.y-row*layout.height;
-  const column=Math.floor((local.x-layout.left)/layout.measureWidth);
   const step=sheetYToStep(localY,layout);
-  if(row>=layout.systemCount||column>=layout.measuresPerSystem||step<layout.minStep||step>layout.maxStep)return null;
-  const measure=row*layout.measuresPerSystem+column;
-  const xInMeasure=local.x-layout.left-column*layout.measureWidth;
+  if(row>=layout.systemCount||step<layout.minStep||step>layout.maxStep)return null;
+  const first=row*layout.measuresPerSystem;
+  let measure=first,box;
+  for(;measure<first+layout.measuresPerSystem;measure++){
+    box=sheetMeasureBox(measure,layout);
+    if(local.x>=box.x&&local.x<box.x+box.width)break;
+  }
+  if(measure>=first+layout.measuresPerSystem)return null;
   const start=measure*layout.measureBeats,end=start+layout.measureBeats;
-  const rawBeat=start+(xInMeasure-10)/(layout.measureWidth-20)*layout.measureBeats;
+  const rawBeat=sheetXToBeat(local.x,measure,layout);
   const division=Number(document.querySelector('#sheet-grid')?.value)||(document.querySelector('#sheet-triplet')?.checked?12:8);
   const lastSlot=Math.ceil(layout.measureBeats*division-1e-7)-1;
   let beat=start+Math.max(0,Math.min(lastSlot,Math.round((rawBeat-start)*division)))/division;
@@ -1460,7 +1512,7 @@ function sheetRenderLinks(svg,notes,layout,row=0){
       const startRow=sheetBeatSystem(note.beat,layout),endRow=sheetBeatSystem(target.beat,layout);
       if(row<startRow||row>endRow)continue;
       const x1=row===startRow?sheetBeatToX(note.beat,layout)+7:layout.left;
-      const x2=row===endRow?sheetBeatToX(target.beat,layout)-7:layout.width-24;
+      const x2=row===endRow?sheetBeatToX(target.beat,layout)-7:sheetSystemRight(row,layout);
       if(x2<=x1)continue;
       const direction=mark==='slur'?-1:note.step<4?1:-1;
       const y1=sheetStepToY(note.step,layout)+direction*(mark==='slur'?12:8);
@@ -1569,10 +1621,11 @@ function sheetRefreshHover(){
     ?sheetSnapPoint({clientX:point.x,clientY:point.y}):null);
 }
 function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
-  const clef=sheetClef(),{top,bottom,width,measureBeats,measureWidth,left,signatureX,measuresPerSystem}=layout;
+  const clef=sheetClef(),{top,bottom,measureBeats,signatureX,measuresPerSystem}=layout;
+  const right=sheetSystemRight(row,layout),width=right+24;
   const firstMeasure=row*measuresPerSystem;
   const resolved=allNotes.filter(note=>sheetBeatSystem(note.beat,layout)===row);
-  for(let index=0;index<5;index++){const y=top+index*layout.lineSpacing;svg.append(sheetSvgElement('line',{x1:18,y1:y,x2:width-12,y2:y,class:'sheet-staff-line'}))}
+  for(let index=0;index<5;index++){const y=top+index*layout.lineSpacing;svg.append(sheetSvgElement('line',{x1:18,y1:y,x2:right,y2:y,class:'sheet-staff-line'}))}
   const clefText=clef==='bass'?'𝄢':'𝄞';svg.append(sheetSvgElement('text',{x:23,y:top+74,class:'sheet-clef-glyph'},clefText));
   const keyCount=sheetKeySignatureCounts[document.querySelector('#sheet-key-signature').value]||0;
   if(keyCount){const list=clef==='bass'?(keyCount>0?sheetBassSharpOrder:sheetBassFlatOrder):(keyCount>0?sheetSharpOrder:sheetFlatOrder);list.slice(0,Math.abs(keyCount)).forEach((entry,index)=>{const step=sheetStaffStepForPitch(entry[0],entry[1],clef),y=sheetStepToY(step,layout);svg.append(sheetSvgElement('text',{x:70+index*13,y:y+5,class:'sheet-key-symbol'},keyCount>0?'♯':'♭'))})}
@@ -1583,10 +1636,10 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
     if(number.length>1)Object.assign(attributes,{textLength:38,lengthAdjust:'spacingAndGlyphs'});
     svg.append(sheetSvgElement('text',attributes,number));
   }
-  for(let measure=0;measure<=measuresPerSystem;measure++){
-    const x=left+measure*measureWidth;svg.append(sheetSvgElement('line',{x1:x,y1:top,x2:x,y2:bottom,class:'sheet-bar-line'}));
-    if(measure>=measuresPerSystem)continue;
+  for(let measure=0;measure<measuresPerSystem;measure++){
     const number=firstMeasure+measure,mark=marks.get(number);
+    const {x,width:measureWidth}=sheetMeasureBox(number,layout);
+    svg.append(sheetSvgElement('line',{x1:x,y1:top,x2:x,y2:bottom,class:'sheet-bar-line'}));
     const label=sheetSvgElement('text',{x:x+6,y:top-7,class:'sheet-measure-number'},String(number+1));
     if(interactive){
       const selected=sheetFocusedMeasure===number;
@@ -1608,6 +1661,7 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
       svg.append(sheetSvgElement('text',{x:x+8,y:y+13,class:'sheet-tempo-mark'},mark.ending+'.'));
     }
   }
+  svg.append(sheetSvgElement('line',{x1:right,y1:top,x2:right,y2:bottom,class:'sheet-bar-line'}));
   const {headOffsets,chordStems,hasTwoVoices}=sheetChordLayout(resolved,layout);
   const notesWithStems=resolved.filter(note=>chordStems.get(note.id)?.draw!==false);
   const beams=[1,2].flatMap(voice=>sheetBeamGroups(notesWithStems.filter(note=>(note.voice||1)===voice),sheetTimeSignature()));
@@ -1647,7 +1701,7 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
   sheetRenderTriplets(svg,resolved,layout);
   for(const note of resolved)if(note.hairpin){
     const endpoint=allNotes.find(item=>item.beat>note.beat&&item.dynamic)?.beat??(Math.floor(note.beat/measureBeats)+1)*measureBeats;
-    const x1=sheetBeatToX(note.beat,layout)+(note.dynamic?20:0),x2=sheetBeatSystem(endpoint,layout)===row?sheetBeatToX(endpoint,layout)-6:width-24,y=bottom+54;
+    const x1=sheetBeatToX(note.beat,layout)+(note.dynamic?20:0),x2=sheetBeatSystem(endpoint,layout)===row?sheetBeatToX(endpoint,layout)-6:right,y=bottom+54;
     if(x2>x1){
       const [open,closed]=note.hairpin==='crescendo'?[x2,x1]:[x1,x2];
       svg.append(sheetSvgElement('path',{d:`M ${open} ${y-5} L ${closed} ${y} L ${open} ${y+5}`,class:'sheet-tuplet-bracket'}));
@@ -1996,10 +2050,11 @@ async function sheetImportMusicXML(file){
 }
 function sheetBuildPrintPages(){
   const base=sheetStaffGeometry();
-  const measuresPerSystem=base.measureBeats<=4?2:1;
-  const layout={...base,measuresPerSystem,width:base.left+measuresPerSystem*base.measureWidth+24};
-  const scoreMeasures=Math.max(1,...sheetNotes.map(note=>Math.ceil((note.beat+note.durationBeats-1e-7)/layout.measureBeats)));
-  const systemLimit=Math.ceil(scoreMeasures/layout.measuresPerSystem);
+  const measuresPerSystem=Math.max(1,Math.min(4,Math.floor((940-base.left-24)/base.measureWidth)));
+  const scoreMeasures=Math.max(1,...sheetNotes.map(note=>Math.ceil((note.beat+note.durationBeats-1e-7)/base.measureBeats)));
+  const systemLimit=Math.ceil(scoreMeasures/measuresPerSystem);
+  const horizontal=sheetMeasureEngraving(sheetNotes,base.measureBeats,base.left,measuresPerSystem,base.measureWidth,systemLimit*measuresPerSystem);
+  const layout={...base,measuresPerSystem,...horizontal};
   const notes=sheetResolveNotes(),marks=sheetMeasureMarks(notes,layout.measureBeats);
   const engraved=sheetEngravedNotes(notes,layout.measureBeats);
   const pages=document.createElement('section');

@@ -1474,6 +1474,7 @@ function setupSheetZoom(svg){
 
   function updateView(){
     updateControls();
+    sheetMarkManualScroll();
     if(frame!==null)return;
     frame=requestAnimationFrame(()=>{
       frame=null;
@@ -2477,8 +2478,75 @@ function sheetUpdateFragmentHighlights(session){
     group.classList.toggle('playing',sheetIsNoteHighlighted(session,group.dataset.sheetNoteId,start,end,true));
   }
 }
+function sheetScoreScrollBehavior(){
+  return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth';
+}
+
+function sheetBringScoreIntoView(viewport){
+  const frame=sheetVisibleViewport(viewport),windowHeight=globalThis.innerHeight;
+  if(!frame||!windowHeight)return;
+  const heightVisible=Math.min(frame.top+frame.height,windowHeight)-Math.max(frame.top,0);
+  if(heightVisible<Math.min(frame.height,windowHeight/2,160)){
+    viewport.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:sheetScoreScrollBehavior()});
+  }
+}
+
+function sheetMarkManualScroll(){
+  const session=sheetPlaybackSession;
+  if(session&&!session.paused)session.followPausedUntil=performance.now()+1800;
+}
+
+function sheetRevealAxis(start,end,viewStart,viewSize,focus){
+  const padding=Math.min(18,viewSize/10);
+  const before=viewStart+padding,after=viewStart+viewSize-padding;
+  if(end-start>after-before){
+    return focus<before||focus>after?focus-(viewStart+viewSize*.3):0;
+  }
+  if(start<before)return start-before;
+  return end>after?end-after:0;
+}
+
+function sheetFollowMeasure(session,svg,layout,writtenBeat,x,row){
+  const viewport=svg.parentElement,now=performance.now();
+  if(!viewport||now<(session.followPausedUntil||0))return;
+  const measure=sheetMeasureIndex(writtenBeat,layout.measureBeats);
+  const previous=session.measureFollow;
+  const changed=!previous||previous.measure!==measure||previous.layout!==layout;
+  if(!changed&&(!previous.wide||now<previous.nextCheck))return;
+  const frame=sheetVisibleViewport(viewport),matrix=svg.getScreenCTM();
+  if(!frame||!matrix)return;
+  const box=sheetMeasureBox(measure,layout);
+  const systemOffset=row*layout.height;
+  const leading=sheetPointOnScreen(svg,matrix,box.x,systemOffset+layout.top-29);
+  const trailing=sheetPointOnScreen(svg,matrix,box.x+box.width,systemOffset+layout.bottom+19);
+  const cursor=sheetPointOnScreen(svg,matrix,x,systemOffset+(layout.top+layout.bottom)/2);
+  if(!leading||!trailing||!cursor)return;
+  const state={measure,layout,wide:trailing.x-leading.x>frame.width-Math.min(36,frame.width/5),nextCheck:now+55,
+    programmaticUntil:previous?.programmaticUntil||0};
+  session.measureFollow=state;
+  if(!changed&&now<state.programmaticUntil)return;
+  const dx=sheetRevealAxis(leading.x,trailing.x,frame.left,frame.width,cursor.x);
+  const dy=sheetRevealAxis(leading.y,trailing.y,frame.top,frame.height,cursor.y);
+  const behavior=sheetScoreScrollBehavior();
+  const pendingUntil=state.programmaticUntil;
+  state.programmaticUntil=now+(behavior==='smooth'?430:80);
+  if(!sheetScrollScore(viewport,dx,dy,behavior))state.programmaticUntil=pendingUntil;
+}
+
+function setupSheetPlaybackFollow(viewport){
+  for(const event of ['wheel','touchstart','touchmove','pointerdown'])viewport.addEventListener(event,sheetMarkManualScroll,{passive:true});
+  viewport.addEventListener('keydown',event=>{
+    if(!event.defaultPrevented&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))sheetMarkManualScroll();
+  });
+  viewport.addEventListener('scroll',()=>{
+    const programmaticUntil=sheetPlaybackSession?.measureFollow?.programmaticUntil||0;
+    if(performance.now()>programmaticUntil)sheetMarkManualScroll();
+  },{passive:true});
+}
+
 function sheetAnimatePlayhead(session,measureOrder,measureBeats,time,endBeat){
-  let lastRow=-1;
+  const svg=document.querySelector('#sheet-staff');
+  sheetBringScoreIntoView(svg?.parentElement);
   const draw=()=>{
     if(sheetPlaybackSession!==session||session.paused)return;
     const elapsed=session.elapsedMs+performance.now()-session.startedAt;
@@ -2487,10 +2555,12 @@ function sheetAnimatePlayhead(session,measureOrder,measureBeats,time,endBeat){
       const middle=(low+high)/2;
       if(time(middle)<=elapsed)low=middle;else high=middle;
     }
-    const measure=Math.floor((low+1e-7)/measureBeats);
+    // Keep the cursor inside the written passage during the short end hold.
+    const displayBeat=Math.min(low,Math.max(0,endBeat-1e-5));
+    const measure=sheetMeasureIndex(displayBeat,measureBeats);
     const lastIndex=measureOrder.length-1;
     const sourceMeasure=measureOrder[measure]??(measureOrder[lastIndex]??0)+measure-Math.max(0,lastIndex);
-    const writtenBeat=Math.max(0,low+(sourceMeasure-measure)*measureBeats);
+    const writtenBeat=Math.max(0,displayBeat+(sourceMeasure-measure)*measureBeats);
     session.writtenBeat=writtenBeat;
     if(session.hasSplitNotes)sheetUpdateFragmentHighlights(session);
     const cursor=document.querySelector('#sheet-playhead'),currentLayout=sheetDisplayLayout();
@@ -2498,15 +2568,7 @@ function sheetAnimatePlayhead(session,measureOrder,measureBeats,time,endBeat){
       const x=sheetBeatToX(writtenBeat,currentLayout);
       const row=sheetBeatSystem(writtenBeat,currentLayout),offset=row*currentLayout.height;
       for(const [attr,value] of Object.entries({x1:x,x2:x,y1:offset+currentLayout.top-9,y2:offset+currentLayout.bottom+9,visibility:'visible'}))cursor.setAttribute(attr,value);
-      if(row!==lastRow){
-        const viewport=document.querySelector('#sheet-staff').parentElement;
-        const top=(offset+currentLayout.top-52)*currentLayout.zoom;
-        const bottom=(offset+currentLayout.bottom+12)*currentLayout.zoom;
-        if(top<viewport.scrollTop||bottom>viewport.scrollTop+viewport.clientHeight){
-          viewport.scrollTo?.({top:Math.max(0,top),behavior:'instant'});
-        }
-        lastRow=row;
-      }
+      sheetFollowMeasure(session,svg,currentLayout,writtenBeat,x,row);
     }
     session.frame=requestAnimationFrame(draw);
   };
@@ -2768,6 +2830,7 @@ function setupSheetMusicEditor(){
   }));
   document.querySelector('#sheet-clef').addEventListener('input',sheetChangeClef);
   setupSheetZoom(svg);
+  setupSheetPlaybackFollow(svg.parentElement);
   document.querySelector('#sheet-eraser').addEventListener('change',event=>{
     svg.classList.toggle('erasing',event.target.checked);
     sheetPreviewClientPoint=null;updateSheetPreview(null);

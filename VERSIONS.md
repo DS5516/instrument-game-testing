@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Score layout and entry, round 8 — Follow the playing measure (2026-12-05)
+
+- Follow the current measure across wrapped rows and wide bars. Bring the score into view when playback starts, give manual scrolling priority, respect reduced motion, and keep the cursor inside the final bar.
+- Passed 110 automated checks, including horizontal and vertical following, manual scrolling, reduced motion, and the final-bar hold.
+
 ## Score layout and entry, round 7 — Score zoom (2026-12-05)
 
 - Put zoom controls next to the score. The slider and step buttons share a 50–150% range, redraw once per frame, and keep the viewed beat centered when systems reflow.

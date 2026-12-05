@@ -262,6 +262,46 @@ test('score zoom controls batch fast updates and preserve the viewed measure aft
   assert.equal(editor.control('zoom-in').disabled,false);
 });
 
+test('playback follows a wide score, respects manual scrolling, and stays inside the last bar', async () => {
+  const editor = createEditor();
+  const scrolls = mockScoreViewport(editor, 190, 168);
+  const pageScrolls = [];
+  editor.viewport.scrollIntoView = options => pageScrolls.push({ ...options });
+  editor.run(`
+    globalThis.innerHeight = 100;
+    sheetNotes = [
+      {id:'a',beat:0,step:0,durationBeats:1,baseBeats:1},
+      {id:'b',beat:3,step:1,durationBeats:.25,baseBeats:.25},
+      {id:'c',beat:4,step:2,durationBeats:1,baseBeats:1},
+      {id:'d',beat:7,step:4,durationBeats:1,baseBeats:1},
+    ];
+    renderSheetStaff();
+  `);
+  editor.press('play');
+  await new Promise(resolve => setImmediate(resolve));
+  editor.advancePlayback(1350);
+  assert.deepEqual(pageScrolls, [{ block: 'nearest', inline: 'nearest', behavior: 'smooth' }]);
+  assert.ok(scrolls.some(scroll => scroll.left > 0 && scroll.behavior === 'smooth'));
+  const beforeManual = scrolls.length;
+
+  editor.viewport.fire('wheel');
+  editor.advancePlayback(2450);
+  assert.equal(scrolls.length, beforeManual, 'automatic following pauses after user scrolling');
+
+  editor.run("globalThis.matchMedia = query => ({matches: query === '(prefers-reduced-motion: reduce)'});");
+  editor.advancePlayback(3500);
+  assert.ok(scrolls.slice(beforeManual).some(scroll => scroll.top > 0 && scroll.behavior === 'auto'));
+  assert.equal(pageScrolls.length, 1, 'the enclosing page scrolls only once');
+
+  const lastLayout = editor.run('sheetDisplayLayout()');
+  editor.advancePlayback(4080);
+  assert.ok(editor.run('sheetPlaybackSession.writtenBeat') < 8);
+  assert.equal(editor.run('sheetPlaybackSession.measureFollow.measure'), 1);
+  assert.ok(scrolls.every(scroll => scroll.top < lastLayout.height * 2 * lastLayout.zoom));
+  editor.advancePlayback();
+  assert.equal(editor.run('sheetPlaybackSession'), null);
+});
+
 test('sheet editor wraps staff systems and preserves a two-voice composition with repeat endings', async () => {
   const editor = createEditor();
   const { run, svg, viewport, input, toggle, press, pointer, notes, systems } = editor;

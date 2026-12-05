@@ -763,6 +763,12 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 .sheet-tuplet-number{text-anchor:middle}
 .sheet-dynamic{fill:#eaf1ff;font:bold italic 19px Georgia,serif;pointer-events:none}
 .sheet-staff-viewport{max-height:clamp(245px,52vh,620px);scrollbar-gutter:stable}
+#composer-page.home-page{max-width:1120px;padding-top:18px}
+#composer-page>.home-page-head{gap:14px;margin-bottom:12px}
+#composer-page>.home-page-head h2{font-size:clamp(24px,4vw,36px)}
+#composer-page .sheet-creator-card{padding:clamp(12px,2vw,20px)}
+.sheet-creator-card>.sheet-project-fields{row-gap:8px;margin-bottom:8px}
+@media(max-width:480px){.sheet-creator-card>.sheet-project-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sheet-score-info{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:6px 0}
 .sheet-score-info .sheet-hint{margin:0}
 #sheet-measure-count{color:#ddd3ff;font:600 11px 'DM Mono',monospace}

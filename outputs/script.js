@@ -1226,15 +1226,19 @@ let sheetRenderedLayout=null;
 function sheetStaffGeometry(notes=sheetNotes,previousLayout=null){
   const steps=notes.filter(note=>!note.rest).map(note=>Number(note.step)||0);
   const minStep=Math.min(previousLayout?.minStep??-6,...steps),maxStep=Math.max(previousLayout?.maxStep??14,...steps);
-  const top=132+(maxStep-14)*sheetStaffStepHeight,bottom=top+4*sheetStaffLineSpacing;
-  const height=bottom+Math.max(76,-minStep*sheetStaffStepHeight+42);
-  const measureBeats=sheetMeasureBeats(),left=210,measureWidth=20+measureBeats*144;
+  const top=116+(maxStep-14)*sheetStaffStepHeight,bottom=top+4*sheetStaffLineSpacing;
+  const height=bottom+Math.max(64,-minStep*sheetStaffStepHeight+40);
+  const keyCount=Math.abs(sheetKeySignatureCounts[document.querySelector('#sheet-key-signature')?.value]||0);
+  const meter=sheetTimeSignature(),hasTwoDigits=meter.split('/').some(number=>number.length>1);
+  const signatureX=70+keyCount*13+(hasTwoDigits?24:15);
+  // Leave room after the time signature for a left-offset chord head and its accidental.
+  const left=signatureX+46,measureBeats=sheetMeasureBeats(),measureWidth=20+measureBeats*144;
   const zoom=(Number(document.querySelector('#sheet-zoom')?.value)||100)/100;
   const viewport=document.querySelector('#sheet-staff')?.parentElement?.clientWidth||1440;
   const measuresPerSystem=Math.max(1,Math.min(4,Math.floor((viewport/zoom-left-24)/measureWidth)));
   const lastMeasure=notes.reduce((max,note)=>Math.max(max,Math.floor((note.beat+1e-7)/measureBeats),Math.ceil((note.beat+note.durationBeats-1e-7)/measureBeats)-1),0);
   const systemCount=Math.ceil(Math.max(2,lastMeasure+2)/measuresPerSystem);
-  return {top,bottom,height,minStep,maxStep,stepHeight:sheetStaffStepHeight,lineSpacing:sheetStaffLineSpacing,left,measureWidth,measureBeats,zoom,measuresPerSystem,systemCount,
+  return {top,bottom,height,minStep,maxStep,stepHeight:sheetStaffStepHeight,lineSpacing:sheetStaffLineSpacing,left,signatureX,measureWidth,measureBeats,zoom,measuresPerSystem,systemCount,
     width:left+measuresPerSystem*measureWidth+24};
 }
 function sheetDisplayLayout(){
@@ -1299,6 +1303,10 @@ function sheetPreviewLabel(position){
   if(note&&!note.rest&&sheetInstrument()==='drums')return sheetDrumLabel(sheetDrumPartForMidi(note.midi));
   return note?.label||'';
 }
+function sheetLabelPlacement(x,label,dots,width){
+  const labelWidth=Math.max(24,label.length*6+8),rightX=x+12+dots*7;
+  return {x:rightX+labelWidth<=width-6?rightX:Math.max(6,x-22-labelWidth),width:labelWidth};
+}
 function updateSheetPreview(position){
   const svg=document.querySelector('#sheet-staff'),group=svg?.querySelector('#sheet-note-preview');if(!group)return;
   if(!position){group.setAttribute('visibility','hidden');return}
@@ -1316,7 +1324,8 @@ function updateSheetPreview(position){
   group.replaceChildren();
   const [piece]=sheetEngravedNotes([preview],layout.measureBeats);
   sheetRenderNoteSymbols(group,piece,0,0,step,layout);
-  group.append(sheetSvgElement('text',{x:15,y:-5,class:'sheet-note-label'},label));
+  const labelPosition=sheetLabelPlacement(x,label,sheetReadNoteValue(piece).dots,layout.width);
+  group.append(sheetSvgElement('text',{x:labelPosition.x-x+4,y:3,class:'sheet-note-label'},label));
 }
 function sheetRenderNoteSymbols(group,note,x,y,step,layout){
   const {baseBeats,dots}=sheetReadNoteValue(note);
@@ -1556,7 +1565,7 @@ function sheetRefreshHover(){
     ?sheetSnapPoint({clientX:point.x,clientY:point.y}):null);
 }
 function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
-  const clef=sheetClef(),{top,bottom,width,measureBeats,measureWidth,left,measuresPerSystem}=layout;
+  const clef=sheetClef(),{top,bottom,width,measureBeats,measureWidth,left,signatureX,measuresPerSystem}=layout;
   const firstMeasure=row*measuresPerSystem;
   const resolved=allNotes.filter(note=>sheetBeatSystem(note.beat,layout)===row);
   for(let index=0;index<5;index++){const y=top+index*layout.lineSpacing;svg.append(sheetSvgElement('line',{x1:18,y1:y,x2:width-12,y2:y,class:'sheet-staff-line'}))}
@@ -1564,8 +1573,6 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
   const keyCount=sheetKeySignatureCounts[document.querySelector('#sheet-key-signature').value]||0;
   if(keyCount){const list=clef==='bass'?(keyCount>0?sheetBassSharpOrder:sheetBassFlatOrder):(keyCount>0?sheetSharpOrder:sheetFlatOrder);list.slice(0,Math.abs(keyCount)).forEach((entry,index)=>{const step=sheetStaffStepForPitch(entry[0],entry[1],clef),y=sheetStepToY(step,layout);svg.append(sheetSvgElement('text',{x:70+index*13,y:y+5,class:'sheet-key-symbol'},keyCount>0?'♯':'♭'))})}
   const signature=sheetTimeSignature().split('/');
-  const hasTwoDigits=signature.some(number=>number.length>1);
-  const signatureX=Math.min(left-25,70+Math.abs(keyCount)*13+(hasTwoDigits?24:15));
   for(const [index,number] of signature.entries()){
     const y=sheetStepToY(index===0?6:2,layout);
     const attributes={x:signatureX,y,'text-anchor':'middle','dominant-baseline':'central',class:'sheet-time-symbol'};
@@ -1626,8 +1633,8 @@ function sheetRenderSystem(svg,layout,allNotes,row,marks,interactive=true){
           g.append(sheetSvgElement('path',{d,class:'sheet-flag'}));
         }
       }
-      const labelWidth=Math.max(24,displayLabel.length*6+8),labelX=x+12+dots*7,labelY=y-8;
-      g.append(sheetSvgElement('rect',{x:labelX,y:labelY,width:labelWidth,height:15,rx:4,class:'sheet-note-label-bg'}),sheetSvgElement('text',{x:labelX+4,y:y+3,class:'sheet-note-label'},displayLabel));
+      const labelPosition=sheetLabelPlacement(x,displayLabel,dots,width);
+      g.append(sheetSvgElement('rect',{x:labelPosition.x,y:y-8,width:labelPosition.width,height:15,rx:4,class:'sheet-note-label-bg'}),sheetSvgElement('text',{x:labelPosition.x+4,y:y+3,class:'sheet-note-label'},displayLabel));
     }
     sheetRenderExpression(svg,g,note,x,y,layout,direction);
     g.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();sheetSelectOrLink(logicalId,note.beat)}});svg.append(g);

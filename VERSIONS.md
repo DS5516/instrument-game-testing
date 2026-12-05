@@ -1,5 +1,11 @@
 # Instrument Testing Versions
 
+## Measure and playback improvements, round 4 — Staff spacing (2026-12-05)
+
+- Reduce the standard staff height and remove the unused space before the first measure in common keys. Keep room for ledger notes and chord accidentals.
+- Make the editor heading more compact, start the adjustable score zoom at 85%, and keep note labels inside the score near the right edge.
+- Tested wrapped layout, ledger placement, time signatures with accidentals, and clipped-label cases with the SVG harness.
+
 ## Measure and playback improvements, round 3 — Instrument samples (2026-12-05)
 
 - Replaced the missing piano A0 file with the matching Salamander recording and added credit. Removed three invalid guitar sample URLs while keeping their pitches playable.

@@ -47,6 +47,8 @@ const sandbox = {
   sheetStaffStepHeight: 10,
   sheetStaffLineSpacing: 20,
   sheetMeasureBeats: () => 4,
+  sheetTimeSignature: () => '4/4',
+  sheetKeySignatureCounts: { C: 0 },
   sheetResolveNotes: () => [{ id: 'dragged', label: 'C5' }],
   sheetPushUndo() {},
   renderSheetStaff() {},

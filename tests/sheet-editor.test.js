@@ -328,6 +328,41 @@ test('time signatures are centered in the staff halves and stay before the first
   }
 });
 
+test('compact spacing leaves room for ledger ink and keys with seven accidentals', () => {
+  const { run, input, systems } = createEditor();
+  const compact = run('sheetDisplayLayout()');
+  assert.ok(compact.left < 150);
+  assert.ok(compact.height < 310);
+  assert.ok(run('sheetStepToY(sheetDisplayLayout().maxStep,sheetDisplayLayout())') >= 55);
+  assert.ok(compact.height-run('sheetStepToY(sheetDisplayLayout().minStep,sheetDisplayLayout())') >= 40);
+
+  input('key-signature', 'C#').fire('input');
+  input('time-signature', '12/8').fire('input');
+  const expanded = run('sheetDisplayLayout()');
+  const marks = systems()[0].findAll(node => node.classes.has('sheet-key-symbol'));
+  assert.equal(marks.length, 7);
+  assert.equal(expanded.left - expanded.signatureX, 46);
+  assert.ok(Number(marks.at(-1).attrs.x) < expanded.signatureX - 19);
+});
+
+test('wide drum labels at the right edge remain inside the score before and after placement', () => {
+  const { run, input, pointer, systems, svg } = createEditor();
+  input('instrument', 'drums').fire('change');
+  input('duration', .125);
+  const layout = run('sheetDisplayLayout()');
+  const beat = layout.measureBeats * layout.measuresPerSystem - .125;
+  const noteX = run(`sheetBeatToX(${beat},sheetDisplayLayout())`);
+  pointer(beat, 0, 'pointermove');
+  const ghost = svg.querySelector('#sheet-note-preview');
+  const ghostLabel = ghost.querySelector('text');
+  assert.equal(ghostLabel.textContent, 'Closed hi-hat');
+  assert.ok(Number(ghostLabel.attrs.x) < 0);
+  pointer(beat, 0);
+  const label = systems()[0].find(node => node.classes.has('sheet-note-label-bg'));
+  assert.ok(Number(label.attrs.x) < noteX);
+  assert.ok(Number(label.attrs.x) + Number(label.attrs.width) <= layout.width - 6);
+});
+
 test('pausing and stopping release the current voice and cancel later notes', async () => {
   const editor = createEditor();
   editor.pointer(0, 0);

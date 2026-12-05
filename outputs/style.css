@@ -772,6 +772,11 @@ body{background:radial-gradient(ellipse at 50% -12%,#16345b 0,#0a1a31 42%,#06122
 .sheet-score-info{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:4px 0}
 .sheet-score-info .sheet-hint{margin:0}
 .sheet-score-view-actions{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.sheet-octave-control{display:inline-flex;align-items:center;gap:6px;color:#e0eaff;font-size:11px;font-weight:700}
+.sheet-octave-control button{min-width:33px;min-height:34px;border:1px solid #405e89;border-radius:8px;background:#173256;color:#e1edff;font:inherit;font-size:15px;cursor:pointer}
+.sheet-octave-control button:hover:not(:disabled){border-color:#97b5f0;background:#214475}
+.sheet-octave-control button:focus-visible{outline:2px solid #c7b4ff;outline-offset:2px}
+.sheet-octave-control button:disabled{opacity:.45;cursor:not-allowed}
 .sheet-paper-option{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 8px;border:1px solid #405e89;border-radius:8px;color:#e0eaff;font-size:11px;font-weight:700;cursor:pointer}
 .sheet-paper-option input{margin:0;accent-color:#a394ff}
 .sheet-paper-option:focus-within{outline:2px solid #c7b4ff;outline-offset:2px}

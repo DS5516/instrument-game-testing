@@ -814,6 +814,51 @@ test('keyboard entry leaves form inputs, shortcuts, and other modes alone', () =
   assert.deepEqual(editor.notes(),[]);
 });
 
+test('the six duration shortcuts update the entry tool and notation buttons without rewriting a note', () => {
+  const editor=createEditor();
+  const lengths=[4,2,1,.5,.25,.125];
+  const tools=editor.control('symbol-tools');
+  editor.keydown('c');
+  for(const [index,length] of lengths.entries()){
+    const shortcut=String(index+1);
+    assert.equal(editor.keydown(shortcut),true);
+    assert.equal(editor.control('duration').value,String(length));
+    const button=tools.find(item=>item.attrs['aria-keyshortcuts']===shortcut);
+    assert.equal(button.attrs['aria-pressed'],'true');
+    assert.equal(editor.notes()[0].durationBeats,1);
+    editor.keydown('d');
+    assert.equal(editor.notes().at(-1).durationBeats,length);
+  }
+  assert.equal(editor.keydown('1',{target:{closest:()=>({})}}),false);
+  assert.equal(editor.keydown('1',{ctrlKey:true}),false);
+  assert.equal(editor.control('duration').value,'0.125');
+});
+
+test('octave arrows and buttons set the written pitch, clamp limits, and reset for a new sheet', () => {
+  const editor=createEditor();
+  const octave=()=>editor.control('entry-octave').textContent;
+  assert.equal(octave(),'Octave 4');
+  editor.input('clef','bass').fire('input');
+  assert.equal(octave(),'Octave 3');
+  editor.keydown('c');
+  editor.keydown('ArrowUp');
+  editor.keydown('d');
+  editor.press('octave-down');
+  editor.keydown('e');
+  assert.deepEqual(Array.from(editor.run('sheetResolveNotes().map(note=>note.label)')),['C3','D4','E3']);
+  for(let n=0;n<12;n++)editor.keydown('ArrowUp');
+  assert.equal(octave(),'Octave 7');
+  assert.equal(editor.control('octave-up').disabled,true);
+  for(let n=0;n<12;n++)editor.keydown('ArrowDown');
+  assert.equal(octave(),'Octave 1');
+  assert.equal(editor.control('octave-down').disabled,true);
+  editor.keydown('ArrowUp',{repeat:true});
+  editor.keydown('ArrowUp',{target:{closest:()=>({})}});
+  assert.equal(octave(),'Octave 1');
+  editor.press('new');
+  assert.equal(octave(),'Octave 4');
+});
+
 test('entry and playback tools precede the staff while optional notation follows it', () => {
   const position=id=>html.indexOf(`id="${id}"`);
   assert.ok(position('sheet-duration')>0&&position('sheet-duration')<position('sheet-staff'));

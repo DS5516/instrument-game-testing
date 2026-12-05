@@ -75,9 +75,14 @@
           <output id="sheet-current-note" aria-live="polite">Ready · click the staff to add notes</output>
         </div>
         <div class="sheet-score-info">
-          <p class="sheet-hint">Click the staff or type C D E F G A B to enter notes. Click a measure number to move the entry point.</p>
+          <p class="sheet-hint">Click the staff or type C D E F G A B. Use 1–6 for note length and ↑/↓ for octave. Click a measure number to move the entry point.</p>
           <div class="sheet-score-view-actions">
             <output id="sheet-measure-count" aria-live="polite">Measure 1</output>
+            <div class="sheet-octave-control" role="group" aria-label="Entry octave">
+              <button id="sheet-octave-down" type="button" title="Lower entry octave (↓)" aria-label="Lower entry octave" aria-keyshortcuts="ArrowDown">−</button>
+              <output id="sheet-entry-octave" aria-live="polite">Octave 4</output>
+              <button id="sheet-octave-up" type="button" title="Raise entry octave (↑)" aria-label="Raise entry octave" aria-keyshortcuts="ArrowUp">+</button>
+            </div>
             <label class="sheet-paper-option" for="sheet-paper-view"><input id="sheet-paper-view" type="checkbox"> White paper</label>
           </div>
         </div>

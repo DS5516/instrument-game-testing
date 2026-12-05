@@ -1,5 +1,10 @@
 # Instrument Testing Versions
 
+## Score layout and entry, round 5 — Duration and octave shortcuts (2026-12-05)
+
+- Use 1–6 for note values from whole through thirty-second and Up or Down for written octaves. Show the entry octave beside the notation tools.
+- Passed 106 automated checks, including toolbar state, clef-specific defaults, octave limits, and reset on opening or starting a score.
+
 ## Score layout and entry, round 4 — Letter-key note entry (2026-12-05)
 
 - Enter C through B with the computer keyboard. Entry follows the selected voice, notation tools, and available beats, and participates in Undo and Redo.

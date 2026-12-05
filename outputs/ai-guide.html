@@ -6,28 +6,113 @@
 <meta name="theme-color" content="#0d1728">
 <title>AI Instrument Guide · Instrument Testing</title>
 <style>
-:root{color-scheme:dark;--bg:#0d1728;--panel:#142238;--border:#344960;--text:#f2f5fa;--muted:#b6c4d5;--accent:#9decce}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}a{color:var(--accent)}header{border-bottom:1px solid var(--border)}.top{max-width:1080px;margin:auto;padding:17px 24px;display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}.brand{font-size:18px;font-weight:800;text-decoration:none;color:var(--text)}.brand span{color:var(--accent)}.nav{display:flex;gap:20px;flex-wrap:wrap;font-size:14px}.nav a{text-decoration:none}main{max-width:1080px;margin:auto;padding:40px 24px}h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.04em;margin:0;line-height:1.15}h2{font-size:20px;margin:0 0 12px}.intro{color:var(--muted);margin:8px 0 25px}.layout{display:grid;grid-template-columns:minmax(250px,340px) minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:22px;min-width:0}label{display:block;font-weight:700;margin-bottom:8px}select,textarea,button{font:inherit}select,textarea{color:var(--text);background:#0d192b;border:1px solid #526982;border-radius:9px;width:100%;padding:11px;margin-bottom:18px}textarea{min-height:110px;resize:vertical}button,.action{border-radius:9px;min-height:44px;padding:10px 14px;cursor:pointer;font-weight:700}button{color:var(--text);background:#21344d;border:1px solid #506781}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #f7d58a;outline-offset:3px}.ask{width:100%;background:var(--accent);color:#123129;border:0}.examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.examples button{font-size:13px;padding:8px 12px}.muted{color:var(--muted);font-size:14px}.answer h2{margin-top:6px}.tag{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}.answer ol{list-style:none;counter-reset:step;padding:0;margin:18px 0}.answer li{counter-increment:step;display:flex;gap:13px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--border)}.answer li:before{content:counter(step);background:#2b4951;color:var(--accent);font-weight:800;border-radius:50%;min-width:30px;height:30px;display:grid;place-items:center}.action{display:inline-flex;background:#21344d;color:var(--accent);text-decoration:none;border:1px solid #506781;align-items:center}.question-label{overflow-wrap:anywhere}.foot{margin-top:22px;color:var(--muted);font-size:13px}#tip{border-left:3px solid var(--accent);padding:10px 12px;background:#1a2f40;border-radius:3px} [hidden]{display:none!important}
-@media(max-width:720px){main{padding:24px 15px}.top{padding:14px 15px}.layout{grid-template-columns:1fr}.panel{padding:17px}}
+:root{color-scheme:dark;--bg:#0d1728;--panel:#142238;--line:#2c4058;--text:#f2f5fa;--muted:#aebed0;--mint:#9decce;--soft:#21364b;--gold:#f7d58a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+button,select,textarea{font:inherit}
+button,a,select,textarea{-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+header{border-bottom:1px solid var(--line)}
+.top{max-width:1160px;margin:auto;padding:16px 28px;display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;letter-spacing:-.4px}
+.brand-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#203b42;color:var(--mint);font-size:22px}
+.nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.nav a,.nav-current{padding:8px 12px;border-radius:8px;font-weight:650;color:var(--muted)}
+.nav a:hover{background:var(--soft);color:var(--text)}
+.nav-current{background:#203b42;color:var(--mint)}
+main{max-width:1160px;margin:auto;padding:30px 28px 44px}
+.hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:28px;margin-bottom:24px;padding:34px 36px;border:1px solid #365665;border-radius:23px;background:linear-gradient(115deg,#18313d,#182942 72%);isolation:isolate}
+.hero-copy{max-width:640px}
+.eyebrow,.tag{display:flex;align-items:center;gap:8px;color:var(--mint);font-size:11px;letter-spacing:.15em;text-transform:uppercase;font-weight:800;margin:0 0 10px}
+.eyebrow span{font-size:17px;line-height:1}
+h1{font-size:clamp(34px,5.5vw,54px);letter-spacing:-.055em;line-height:1.08;margin:0;font-weight:800}
+.intro{color:#c0d3dd;max-width:48ch;margin:13px 0 18px;font-size:16px}
+.hero-badges{display:flex;gap:8px;flex-wrap:wrap}
+.hero-badges span{padding:4px 11px;border:1px solid #51717b;border-radius:99px;font-size:12px;color:#d9e8e9}
+.hero-art{width:210px;flex:0 0 210px;height:auto;opacity:.95}
+.layout{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:20px;align-items:start}
+.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 10px 30px #050c191f}
+.panel-head{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.panel-icon{display:grid;place-items:center;flex:0 0 41px;height:41px;background:#203b42;border:1px solid #34585d;border-radius:13px;color:var(--mint);font-size:22px}
+h2{font-size:22px;line-height:1.25;letter-spacing:-.025em;margin:0}
+.panel-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;font-weight:750;margin:0 0 7px}
+select,textarea{display:block;color:var(--text);background:#0e1b2e;border:1px solid #405670;border-radius:11px;width:100%;padding:12px 13px;margin-bottom:17px}
+select{min-height:48px}
+textarea{min-height:108px;resize:vertical}
+textarea::placeholder{color:#8ea2ba}
+button,.action{min-height:46px;border-radius:11px;padding:10px 14px;cursor:pointer;font-weight:750;transition:background .15s,border-color .15s,transform .15s}
+button{color:var(--text);background:#1a2c43;border:1px solid #3a506b}
+.ask{width:100%;background:var(--mint);color:#10352c;border:1px solid var(--mint);display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 4px 15px #091a243b}
+.ask:hover{background:#b4f8dd}
+.examples-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;color:var(--muted);margin:23px 0 9px}
+.examples{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.examples button{font-size:12px;text-align:left;line-height:1.35;padding:10px;display:flex;align-items:center;gap:7px}
+.examples button span{color:var(--mint);font-size:16px;flex-shrink:0}
+.examples button:hover,.action:hover{background:#294254;border-color:#699b9b}
+.details{margin-top:20px;border-top:1px solid var(--line);padding-top:13px;font-size:12px;color:var(--muted)}
+.details summary{cursor:pointer;font-weight:650}
+.details p{margin:8px 0 0}
+.answer{min-height:420px}
+.answer-top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:19px}
+.answer-top .tag{margin:0}
+.lesson-badge{font-size:11px;color:#c1cddd;background:#203248;border-radius:99px;padding:5px 10px;white-space:nowrap}
+.answer h2{font-size:clamp(23px,3.2vw,31px);line-height:1.2}
+.question-label{overflow-wrap:anywhere;color:var(--muted);margin:9px 0 0}
+.empty{display:grid;justify-items:center;text-align:center;padding:32px 15px 24px;gap:8px;color:var(--muted)}
+.empty-mark{display:grid;place-items:center;width:82px;height:82px;border-radius:25px;background:#1d3449;color:var(--mint);font-size:42px;border:1px solid #35536a;margin-bottom:6px}
+.empty strong{color:var(--text);font-size:16px}
+.empty p{max-width:32ch;margin:0;font-size:13px}
+.answer:has(#tip:not([hidden])) .empty{display:none}
+.answer ol{padding:0 0 0 31px;margin:20px 0;display:grid;gap:9px}
+.answer li{padding:12px 14px 12px 9px;background:#192b42;border:1px solid #334961;border-radius:11px}
+.answer li::marker{color:var(--mint);font-weight:800}
+#tip{border-left:3px solid var(--mint);padding:12px 14px;background:#203a43;border-radius:0 10px 10px 0;color:#d5e8e8;font-size:14px;margin:18px 0}
+.action{display:inline-flex;background:#22384e;color:var(--mint);border:1px solid #405d70;align-items:center;justify-content:center;gap:10px}
+.footer{font-size:12px;color:var(--muted);margin:22px 0 0;display:flex;align-items:center;gap:8px}
+.footer span{color:var(--mint)}
+[hidden]{display:none!important}
+@media(max-width:800px){.top{padding:14px 18px;gap:8px}main{padding:20px 16px 32px}.hero{padding:25px 22px;gap:12px}.hero-art{width:125px;flex-basis:125px}.layout{grid-template-columns:1fr;gap:14px}.panel{padding:20px}.answer{min-height:360px}}
+@media(max-width:500px){.nav{width:100%;gap:3px}.nav a,.nav-current{padding:7px 8px;font-size:12px}.hero{padding:24px 18px}.hero-art{display:none}.intro{font-size:14px}.panel{padding:17px}.examples button{min-height:48px}.answer li{padding:10px 10px 10px 7px}}
+@media(prefers-reduced-motion:reduce){button,.action{transition:none}}
 </style>
 </head>
 <body>
-<header><div class="top"><a class="brand" href="index.html"><span>♪</span> Instrument Testing</a><nav class="nav" aria-label="Main navigation"><a href="index.html">Free Play</a><a href="ai-melody.html">AI Melody Maker</a></nav></div></header>
-<main><h1>AI Instrument Guide</h1><p class="intro">Ask a music question and get steps you can try on your virtual instrument.</p>
+<header><div class="top"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">♪</span> Instrument Testing</a><nav class="nav" aria-label="Main navigation"><a href="index.html">Free Play</a><a href="ai-melody.html">AI Melody Maker</a><span class="nav-current" aria-current="page">AI Guide</span></nav></div></header>
+<main>
+<section class="hero">
+<div class="hero-copy"><p class="eyebrow"><span aria-hidden="true">✦</span> Your music learning companion</p><h1>AI Instrument Guide</h1><p class="intro">Find your first note, learn the controls, and practice at your own pace. Just choose an instrument and ask a question.</p><div class="hero-badges"><span>6 instruments</span><span>Beginner friendly</span><span>Step-by-step lessons</span></div></div>
+<svg class="hero-art" aria-hidden="true" viewBox="0 0 210 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="7" y="13" width="196" height="124" rx="22" fill="#142c3b" stroke="#52737d"/>
+<g stroke="#446574" stroke-width="1.2"><path d="M27 47H183M27 59H183M27 71H183M27 83H183M27 95H183"/></g>
+<g fill="#9decce" stroke="#9decce" stroke-width="3.5" stroke-linecap="round"><ellipse cx="50" cy="95" rx="9" ry="6" transform="rotate(-15 50 95)"/><path d="M58 93V61"/><ellipse cx="83" cy="83" rx="9" ry="6" transform="rotate(-15 83 83)"/><path d="M91 81V48"/><ellipse cx="119" cy="71" rx="9" ry="6" transform="rotate(-15 119 71)"/><path d="M127 69V36"/><ellipse cx="151" cy="59" rx="9" ry="6" transform="rotate(-15 151 59)"/><path d="M159 57V26"/></g>
+<path d="M91 48L127 36" stroke="#9decce" stroke-width="7"/><path d="M176 100v18m-9-9h18" stroke="#f7d58a" stroke-width="2" stroke-linecap="round"/>
+</svg>
+</section>
 <div class="layout">
-<section class="panel" aria-labelledby="ask-heading"><h2 id="ask-heading">Ask the guide</h2>
+<section class="panel" aria-labelledby="ask-heading">
+<div class="panel-head"><span class="panel-icon" aria-hidden="true">✦</span><div><h2 id="ask-heading">Ask the guide</h2><p>What would you like to learn?</p></div></div>
 <form id="guide-form">
 <label for="guide-instrument">Instrument</label>
 <select id="guide-instrument"><option value="piano">Piano</option><option value="clarinet">B-flat clarinet</option><option value="flute">Flute</option><option value="guitar">Guitar</option><option value="violin">Violin</option><option value="drums">Drums</option></select>
 <label for="question">Your question</label>
 <textarea id="question" maxlength="240" required placeholder="How do I start playing the clarinet?"></textarea>
-<button type="submit" class="ask">Ask AI</button>
+<button type="submit" class="ask"><span aria-hidden="true">✦</span> Ask AI <span aria-hidden="true">→</span></button>
 </form>
-<div class="examples" aria-label="Example questions"><button type="button" data-question="How do I start playing?">First steps</button><button type="button" data-question="Which computer keys should I press?">Keyboard controls</button><button type="button" data-question="How should I practice?">Practice routine</button><button type="button" data-question="Why is there no sound?">Sound help</button></div>
-<p class="foot">A small AI text classifier matches your question to instrument-specific lessons. It runs in your browser and uses the game's controls.</p>
+<p class="examples-label">Try a question</p>
+<div class="examples" aria-label="Example questions"><button type="button" data-question="How do I start playing?"><span aria-hidden="true">♪</span> First steps</button><button type="button" data-question="Which computer keys should I press?"><span aria-hidden="true">⌨</span> Keyboard controls</button><button type="button" data-question="How should I practice?"><span aria-hidden="true">◷</span> Practice routine</button><button type="button" data-question="Why is there no sound?"><span aria-hidden="true">♫</span> Sound help</button></div>
+<details class="details"><summary>How the AI works</summary><p>A small AI text classifier matches your question to instrument-specific lessons. It runs in your browser and uses the game's controls.</p></details>
 </section>
-<section class="panel answer" aria-live="polite" aria-labelledby="answer-title"><p class="tag">Your lesson</p><h2 id="answer-title">Ready to help</h2><p class="muted question-label" id="asked">Choose an instrument and ask a question.</p><ol id="steps" hidden></ol><p id="tip" hidden></p><a class="action" href="index.html" id="try-instrument" hidden>Try in Free Play →</a></section>
-</div></main>
+<section class="panel answer" aria-live="polite" aria-labelledby="answer-title">
+<div class="answer-top"><p class="tag"><span aria-hidden="true">♪</span> Your lesson</p><span class="lesson-badge">Learn at your pace</span></div>
+<h2 id="answer-title">Ready to help</h2><p class="question-label" id="asked">Choose an instrument and ask a question.</p>
+<div class="empty" aria-hidden="true"><div class="empty-mark">♫</div><strong>Let's make some music.</strong><p>Your personalized playing steps will appear here.</p></div>
+<ol id="steps" hidden></ol><p id="tip" hidden></p><a class="action" href="index.html" id="try-instrument" hidden><span aria-hidden="true">▶</span> Try in Free Play →</a>
+</section>
+</div>
+<p class="footer"><span aria-hidden="true">✦</span> Every musician starts with one note.</p>
+</main>
 <script src="ai-guide.js?v=1"></script>
 </body>
 </html>

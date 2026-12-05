@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Melody Maker · Instrument Testing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091628;color:#f1f7ff;font:1.15rem/1.55 system-ui}main{max-width:42rem;margin:auto;padding:clamp(1.2rem,5vw,3rem)}a{color:#89ded9}h1{line-height:1.1}button,select{font:inherit;padding:.6rem .9rem;border-radius:.65rem;border:1px solid #7795ad;margin:.25rem 0}button{background:#a4ede4;color:#092324;cursor:pointer}button:disabled{opacity:.45}output{display:block;font-weight:bold;letter-spacing:.06em;margin:1rem 0}
+</style>
+<main><a href="index.html">← Back to instruments</a><h1>AI Melody Maker</h1>
+<p>Choose a mood and a first note. A small AI model learns which notes follow each other in example tunes and uses those patterns to compose eight notes for you.</p>
+<label>Mood <select id="mood"><option>Calm</option><option>Playful</option></select></label>
+<label>First note <select id="seed"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option><option>B</option></select></label>
+<p><button id="generate">Generate melody</button></p><output id="result" aria-live="polite"></output>
+<button id="listen" disabled>Play melody</button> <button id="stop" disabled>Stop</button>
+<p><a id="edit" hidden>Edit in Create Music →</a></p>
+</main><script src="ai-melody.js?v=2"></script></html>

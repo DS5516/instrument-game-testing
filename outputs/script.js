@@ -3285,3 +3285,24 @@ function setupMainNavigation(){
 }
 applySavedSettings();renderAchievements();renderLevels();buildSongPicker();setupMainNavigation();
 
+
+function openGeneratedMelody(hash) {
+  const match = /^#melody=([A-G]{8})&mood=(Calm|Playful)$/.exec(hash);
+  if (!match) return;
+  const [, letters, mood] = match;
+  const notes = Array.from(letters, (letter, beat) => ({
+    id: 'melody-' + beat,
+    beat,
+    step: sheetStaffStepForPitch(letter, 4, 'treble'),
+    ...sheetNoteValue(1, 0),
+    accidental: 'none',
+    voice: 1
+  }));
+  openComposerPage();
+  applySheetProject({
+    title: mood + ' melody', bpm: mood === 'Calm' ? 109 : 188,
+    instrument: 'piano', clef: 'treble', keySignature: 'C', timeSignature: '4/4', notes
+  });
+}
+
+openGeneratedMelody(window.location.hash);

@@ -26,6 +26,9 @@
       melody.push(choices[Math.floor(Math.random() * choices.length)]);
     }
     beat = mood === 'Calm' ? 0.55 : 0.32;
+    const edit = get('edit');
+    edit.href = 'index.html#melody=' + melody.join('') + '&mood=' + mood;
+    edit.hidden = false;
     get('result').textContent = melody.join(' · ');
     get('listen').disabled = false;
   };

@@ -82,7 +82,7 @@ button{color:var(--text);background:#1a2c43;border:1px solid #3a506b}
 <header><div class="top"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">♪</span> Instrument Testing</a><nav class="nav" aria-label="Main navigation"><a href="index.html">Free Play</a><a href="ai-melody.html">AI Melody Maker</a><span class="nav-current" aria-current="page">AI Guide</span></nav></div></header>
 <main>
 <section class="hero">
-<div class="hero-copy"><p class="eyebrow"><span aria-hidden="true">✦</span> Your music learning companion</p><h1>AI Instrument Guide</h1><p class="intro">Find your first note, learn the controls, and practice at your own pace. Just choose an instrument and ask a question.</p><div class="hero-badges"><span>6 instruments</span><span>Beginner friendly</span><span>Step-by-step lessons</span></div></div>
+<div class="hero-copy"><p class="eyebrow"><span aria-hidden="true">✦</span> Your music learning companion</p><h1>AI Instrument Guide</h1><p class="intro">Ask real questions about playing instruments, chords, scales, rhythm, and reading sheet music. Get clear answers and practice tips.</p><div class="hero-badges"><span>6 instruments</span><span>Beginner friendly</span><span>Step-by-step lessons</span></div></div>
 <svg class="hero-art" aria-hidden="true" viewBox="0 0 210 150" fill="none" xmlns="http://www.w3.org/2000/svg">
 <rect x="7" y="13" width="196" height="124" rx="22" fill="#142c3b" stroke="#52737d"/>
 <g stroke="#446574" stroke-width="1.2"><path d="M27 47H183M27 59H183M27 71H183M27 83H183M27 95H183"/></g>
@@ -97,12 +97,12 @@ button{color:var(--text);background:#1a2c43;border:1px solid #3a506b}
 <label for="guide-instrument">Instrument</label>
 <select id="guide-instrument"><option value="piano">Piano</option><option value="clarinet">B-flat clarinet</option><option value="flute">Flute</option><option value="guitar">Guitar</option><option value="violin">Violin</option><option value="drums">Drums</option></select>
 <label for="question">Your question</label>
-<textarea id="question" maxlength="240" required placeholder="How do I start playing the clarinet?"></textarea>
+<textarea id="question" maxlength="240" required placeholder="What is a dotted quarter note?"></textarea>
 <button type="submit" class="ask"><span aria-hidden="true">✦</span> Ask AI <span aria-hidden="true">→</span></button>
 </form>
-<p class="examples-label">Try a question</p>
-<div class="examples" aria-label="Example questions"><button type="button" data-question="How do I start playing?"><span aria-hidden="true">♪</span> First steps</button><button type="button" data-question="Which computer keys should I press?"><span aria-hidden="true">⌨</span> Keyboard controls</button><button type="button" data-question="How should I practice?"><span aria-hidden="true">◷</span> Practice routine</button><button type="button" data-question="Why is there no sound?"><span aria-hidden="true">♫</span> Sound help</button></div>
-<details class="details"><summary>How the AI works</summary><p>A small AI text classifier matches your question to instrument-specific lessons. It runs in your browser and uses the game's controls.</p></details>
+<p class="examples-label">Try a real music question</p>
+<div class="examples" aria-label="Example questions"><button type="button" data-question="How do I start playing?"><span aria-hidden="true">♪</span> First steps</button><button type="button" data-question="Which computer keys should I press?"><span aria-hidden="true">⌨</span> Keyboard controls</button><button type="button" data-question="How should I practice?"><span aria-hidden="true">◷</span> Practice routine</button><button type="button" data-question="Why is there no sound?"><span aria-hidden="true">♫</span> Sound help</button><button type="button" data-question="What is a C major chord?"><span aria-hidden="true">♬</span> Chords</button><button type="button" data-question="What is a dotted quarter note?"><span aria-hidden="true">♪</span> Note lengths</button></div>
+<details class="details"><summary>How the AI works</summary><p>A local trained AI text classifier matches your question to reviewed music facts and instrument lessons. It does not use a general-purpose chatbot or invent answers. Questions outside its music knowledge receive a helpful fallback. Your question stays in your browser.</p></details>
 </section>
 <section class="panel answer" aria-live="polite" aria-labelledby="answer-title">
 <div class="answer-top"><p class="tag"><span aria-hidden="true">♪</span> Your lesson</p><span class="lesson-badge">Learn at your pace</span></div>
@@ -113,6 +113,6 @@ button{color:var(--text);background:#1a2c43;border:1px solid #3a506b}
 </div>
 <p class="footer"><span aria-hidden="true">✦</span> Every musician starts with one note.</p>
 </main>
-<script src="ai-guide.js?v=1"></script>
+<script src="ai-guide.js?v=2"></script>
 </body>
 </html>

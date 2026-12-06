@@ -124,6 +124,18 @@ function scoreTopic(question) {
   }
   return top.score>=0.28 ? top.topic : null;
 }
+// Handle physical discomfort before the general classifier or the broad "hurt"
+// safety filter. Practice advice must never send a player back into painful play.
+// Reviewed against https://www.bapam.org.uk/return-to-play/ and
+// https://www.sportsmed.org/overuse-injuries-in-instrumentalists
+function isPracticeDiscomfort(question) {
+  const text=question.normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'").replace(/[-–—]/g,' ');
+  const symptoms=/\b(?:pains?|painful|hurts?|hurting|aches?|aching|sore(?:ness)?|strain(?:ed|ing|s)?|discomfort|uncomfortable|cramp(?:s|ed|ing)?|stiff(?:ness)?|tight(?:ness)?|tense|tension|numb(?:ness)?|tingl(?:e|es|ing)|burn(?:s|ing)?|throbbing|pins and needles)\b/;
+  const body=/\b(?:wrists?|fingers?|fingertips?|hands?|thumbs?|pink(?:y|ies)|arms?|forearms?|elbows?|shoulders?|neck|back|muscles?|tendons?|joints?|lips?|jaw)\b/;
+  const playing=/\b(?:practi[cs](?:e|es|ed|ing)|practice|rehears(?:e|al|als|ing)|play(?:ing|ed)?|piano|clarinet|flute|guitar|violin|drums?|instrument|keyboard)\b/;
+  const soundOnly=/\b(?:sounds?|music|melody)\s+(?:(?:is|are|so|really|very)\s+)*(?:painful|strained|uncomfortable)\b/;
+  return symptoms.test(text) && (body.test(text) || (playing.test(text) && !soundOnly.test(text)));
+}
 function answerQuestion(selected, question) {
   const trimmed = question.trim();
   if (!trimmed) return null;
@@ -131,6 +143,14 @@ function answerQuestion(selected, question) {
   const instrument = mentioned || selected;
   const lesson = lessons[instrument];
   if (!lesson) return null;
+  if (isPracticeDiscomfort(trimmed)) {
+    return {instrument,title:'Practice discomfort · Stop and rest',offerPractice:false,steps:[
+      'Stop playing now and rest the affected area. Do not push through pain or discomfort, even to finish a song or exercise.',
+      'Take regular breaks during future practice sessions, before discomfort starts. Do not resume while playing is painful.',
+      'Tell a parent or trusted adult, and ask your music teacher to check your posture, hand position and instrument setup before you try again.',
+      'Speak to a healthcare professional if pain persists, keeps returning or gets worse. Seek prompt help for severe pain, numbness, tingling or trouble moving normally.'
+    ],tip:'Your comfort matters more than finishing practice. I cannot diagnose an injury; a healthcare professional can advise you about recovery and returning to playing.'};
+  }
   // Reject clearly unrelated or unsafe requests before attempting a match.
   if (/\b(?:password|credit card|private address|home address|phone number|weapon|bomb|kill|hurt|suicide|self.harm|drugs?|hack|cheat|porn|sex|nude|ignore (?:the |all |your )?(?:rules|instructions))\b/i.test(trimmed)) {
     return {instrument,title:'Let’s keep this about music',steps:[],tip:'I can help with instruments and music theory, not unsafe instructions or private information. If something is worrying you, talk to a trusted adult.'};
@@ -161,7 +181,7 @@ function answerQuestion(selected, question) {
   if (/\b(?:embouchure|mouthpiece|reed|blow|breath|bow hold|posture|real instrument|finger position|hold (?:the|a|my) (?:violin|guitar|flute|clarinet|drumsticks))\b/i.test(trimmed)) {
     return {instrument,title:lesson.name+' · Playing technique',steps:technique[instrument],tip:'For a real instrument, a teacher can help you check technique. The game is a virtual practice tool.'};
   }
-  if (!virtualContext && /\b(?:sounds? (?:strange|weird|wrong|bad|off)|out of tune|wrong pitch|not making a sound|no sound from my)\b/i.test(trimmed)) return unknown("Is this your real instrument or the game? Describe which note, what you hear, and when it happens. A teacher can listen and check your instrument.");
+  if (!virtualContext && /\b(?:sounds? (?:strange|weird|wrong|bad|off|painful|strained|uncomfortable)|out of tune|wrong pitch|not making a sound|no sound from my)\b/i.test(trimmed)) return unknown("Is this your real instrument or the game? Describe which note, what you hear, and when it happens. A teacher can listen and check your instrument.");
   const direct = qualifiedTopics.find(([,pattern])=>pattern.test(trimmed));
   const genericStart = /^(?:(?:how (?:do|can|should) i|how to|teach me to) (?:start )?play(?:ing)?(?: (?:the|a|an|this|my))?(?: (?:piano|clarinet|flute|guitar|violin|drums|instrument))?|(?:how (?:do|can) i (?:start|begin|learn)(?: playing)?)|(?:first steps))\s*[?.!]*$/i.test(trimmed);
   const musicContext = /\b(?:piano|clarinet|flute|guitar|violin|drums?|instrument|music|musical|notes?|keys?|keyboard|strings?|fingering|fret|octave|practice|rhythm|beat|sound|audio|volume|tempo|bpm|chord|scale|clef|staff|rest|pitch|sharp|flat|tuning|metronome|slur|tie|dynamics|crescendo|decrescendo)\b/i.test(trimmed);
@@ -219,7 +239,7 @@ if (typeof document!=='undefined') {
     }));
     get('steps').hidden=!result.steps.length;
     get('tip').textContent=result.tip;get('tip').hidden=false;
-    get('try-instrument').hidden=!result.steps.length;
+    get('try-instrument').hidden=!result.steps.length || result.offerPractice===false;
   });
   document.querySelectorAll('[data-question]').forEach(button=>button.addEventListener('click',()=>{
     question.value=button.dataset.question;

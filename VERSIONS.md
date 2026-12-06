@@ -1,5 +1,13 @@
 # Instrument Testing Versions
 
+## AI practice-health answers and visible Melody Maker questions (2026-12-06)
+
+- Route practice pain, soreness, strain and discomfort to stop-and-rest advice before the ordinary lesson classifier and broad unsafe-request filter. Cover paraphrased questions, recommend regular breaks and appropriate help from a parent, teacher or healthcare professional, and hide the Free Play prompt for these answers.
+- Move the Melody Maker question form above the composition controls, with a responsive question-and-answer layout. Both AI pages load the same updated guide. Existing melody generation, playback and editor links remain intact.
+- Advice references: [BAPAM returning to playing](https://www.bapam.org.uk/return-to-play/) and [AOSSM overuse injuries in instrumentalists](https://www.sportsmed.org/overuse-injuries-in-instrumentalists). The guide does not diagnose injuries.
+- Passed 126 automated tests, including 30 discomfort phrasings across six instruments, both pages' actual submit handlers in a simulated DOM, normal lessons/theory/audio questions, and 120 melody generation configurations. Existing notation, audio lifecycle and Rhythm Mode regression tests passed. JavaScript syntax and Git whitespace checks passed.
+- Interactive browser verification was attempted but stopped by the computer-use URL validation guard. No visual, mobile-device or audible playback test is claimed for this round. BRIEF.md and NOTES.md were not present in the project or its parent project folders.
+
 ## 0.8.5 — Score layout and entry, round 10 — Score and playback synchronization (2026-12-05)
 
 - Use engraved note fragments to space the editor, preview, and printed score. Keep the original notes and markings in saved compositions.

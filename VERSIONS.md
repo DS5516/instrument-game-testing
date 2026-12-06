@@ -1,5 +1,14 @@
 # Instrument Testing Versions
 
+## Beginner teaching guide — context, fingering and clarification (2026-12-06)
+
+- Replace nearest-word lesson selection with a bounded request interpreter that combines the requested task, instrument, real/virtual context, note, accidental and octave. Respect explicit context negation and ask for missing details; do not claim general-purpose language understanding or a diagnosis.
+- Add sourced basic Boehm clarinet and concert-flute fingerings, piano key/hand guidance, standard-tuning guitar positions, first-position violin guidance and drum sticking. Distinguish written and sounding clarinet/guitar pitches and the real clarinet register vent from the game's octave shortcut. Unsupported notes, alternate systems and advanced requests receive an explicit uncertainty response.
+- Retain reviewed theory and all six computer-control guides. Calculate specific dotted/rest/triplet durations, major/minor note spellings and common meters. Keep acoustic technique separate from browser-audio troubleshooting, and prioritize rest/help advice for practice discomfort without misreading explicitly negated symptoms.
+- Put the question before the selectors on both AI pages, compact the Guide heading, add an optional real/game context selector, and show answer-reference links. Melody generation, score editing, playback, Free Play and Rhythm Mode remain intact.
+- Passed 203 automated tests: 70 distinct beginner question cases (including unfamiliar wording), 30 discomfort variants across six instruments, every supported woodwind fingering/pitch pair, agreement between advanced clarinet shortcuts and game mappings, both pages' submit/context/reference behavior, melody generation, and the existing notation/audio/rhythm regression suite. JavaScript syntax and Git whitespace checks passed. DOM tests use a simulated document; no visual browser, mobile-device or audible playback result is claimed.
+- References are linked in answers: [Woodwind Fingering Guide](https://www.wfg.woodwind.org/), [Yamaha Musical Instrument Guide](https://www.yamaha.com/en/musical_instrument_guide/), [MusicTheory.net](https://www.musictheory.net/lessons), and [BAPAM](https://www.bapam.org.uk/return-to-play/). BRIEF.md and NOTES.md were not found in the project or its parent project folders.
+
 ## AI practice-health answers and visible Melody Maker questions (2026-12-06)
 
 - Route practice pain, soreness, strain and discomfort to stop-and-rest advice before the ordinary lesson classifier and broad unsafe-request filter. Cover paraphrased questions, recommend regular breaks and appropriate help from a parent, teacher or healthcare professional, and hide the Free Play prompt for these answers.

@@ -70,7 +70,7 @@ test('normal lessons, theory, sound troubleshooting, uncertainty and safety rema
     ['The piano sounds painful', 'I’m not sure yet'],
     ['Tell me someone\'s home address', 'Let’s keep this about music'],
     ['How do I hurt someone?', 'Let’s keep this about music'],
-    ['What is 5 + 5?', 'Ask a question about Piano'],
+    ['What is 5 + 5?', 'I’m not sure yet'],
   ];
   for (const [question, title] of cases) assert.equal(answerQuestion('piano', question).title, title, question);
   assert.equal(answerQuestion('piano', '   '), null);
@@ -97,15 +97,32 @@ function pageHarness(filename) {
   const context = vm.createContext({document:{
     getElementById:id=>elements.get(id), createElement:element, querySelectorAll:()=>examples,
   }});
-  vm.runInContext(fs.readFileSync(path.join(outputs, 'ai-guide.js'), 'utf8'), context);
-  return {html, elements, examples, submit(question, instrument='piano') {
+  for(const script of ['ai-teacher.js','ai-guide.js'])vm.runInContext(fs.readFileSync(path.join(outputs, script), 'utf8'), context);
+  return {html, elements, examples, submit(question, instrument='piano', context='auto') {
     elements.get('question').value=question;
     elements.get('guide-instrument').value=instrument;
+    elements.get('guide-context').value=context;
     elements.get('guide-form').requestSubmit();
   }};
 }
 
 for (const page of ['ai-guide.html', 'ai-melody.html']) {
+  test(`${page}: context controls and answer references follow the submitted question`, () => {
+    const view=pageHarness(page), get=id=>view.elements.get(id);
+    view.submit('There is no sound','clarinet','real');
+    assert.equal(get('answer-title').textContent,'Clarinet · Real instrument sound');
+    assert.equal(get('try-instrument').hidden,true);
+    assert.ok(get('guide-sources').children[0].href.startsWith('https://www.yamaha.com/'));
+    view.submit('There is no sound','clarinet','virtual');
+    assert.equal(get('answer-title').textContent,'B-flat clarinet · Sound troubleshooting');
+    assert.equal(get('guide-sources').children.length,0);
+    view.submit('Please show the fingering for written C4','clarinet','real');
+    assert.equal(get('answer-title').textContent,'B-flat clarinet · Written C4 fingering');
+    assert.match(get('guide-sources').children[0].href,/cl_bas_1\.html$/);
+    assert.equal(get('guide-sources').children[0].rel,'noopener noreferrer');
+    view.submit('');
+    assert.equal(get('guide-sources').children.length,0);
+  });
   test(`${page}: submitted pain questions render safe advice; lessons and empty forms reset correctly`, () => {
     const view=pageHarness(page), get=id=>view.elements.get(id);
     for (const question of discomfortQuestions) {
@@ -140,10 +157,11 @@ test('Melody Maker question form precedes composition controls and both pages lo
   assert.ok(melody.html.indexOf('id="question"') < melody.html.indexOf('class="workspace"'));
   for (const name of ['ai-guide.html', 'ai-melody.html']) {
     const html=fs.readFileSync(path.join(outputs, name), 'utf8');
-    assert.match(html, /ai-guide\.js\?v=4/);
+    assert.match(html, /ai-guide\.js\?v=5/);
+    assert.ok(html.indexOf('ai-teacher.js?v=1')<html.indexOf('ai-guide.js?v=5'));
   }
-  const context=vm.createContext({module:{exports:{}}});
-  for (const name of ['ai-melody.js', 'ai-guide.js']) {
+  const context=vm.createContext({});
+  for (const name of ['ai-melody.js', 'ai-teacher.js', 'ai-guide.js']) {
     vm.runInContext(fs.readFileSync(path.join(outputs, name), 'utf8'), context);
   }
 });

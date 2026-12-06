@@ -1,28 +1,4 @@
 (function(){
-// A supervised, local text classifier. Each example is labeled with a lesson topic.
-const training = {
-  start: [
-    'how do i start playing', 'how to play an instrument', 'teach me to play',
-    'first steps beginner tutorial', 'i am new what do i do', 'show me the basics',
-    'steps to learn this instrument', 'how can i get started', 'playing instructions'
-  ],
-  keys: [
-    'which computer keys should i press', 'keyboard controls buttons shortcuts',
-    'what key plays notes', 'how do i play c d e f g a b', 'fingerings on the virtual instrument',
-    'how to use the keys', 'which letters do i press', 'how do i play higher notes octave',
-    'how to play a note', 'how do i press the right buttons'
-  ],
-  practice: [
-    'how should i practice', 'give me a practice routine', 'how can i improve',
-    'easy exercise for beginners', 'practice playing a scale', 'how to get better',
-    'how do i play a song', 'practice rhythm timing', 'can you give me a warm up'
-  ],
-  sound: [
-    'why is there no sound', 'audio not working', 'sound keeps playing stuck',
-    'i cannot hear notes', 'how do i stop the sound', 'keys do not make noise',
-    'the instrument is silent', 'sound does not stop', 'volume too low'
-  ]
-};
 const lessons = {
   piano: {
     name:'Piano',
@@ -61,8 +37,8 @@ const lessons = {
     practice:['Count four beats out loud: 1, 2, 3, 4.','Play kick (D) on beats 1 and 3 and snare (S) on beats 2 and 4.','Add hi-hat (A) on every beat. Start slowly and repeat the pattern.']
   }
 };
-// Curated music facts: the classifier retrieves an educational answer rather
-// than inventing one. Each topic has labeled examples for paraphrased questions.
+// Curated facts are reused by the bounded teaching guide. Examples document
+// the subject matter; they are not used for nearest-keyword classification.
 const facts = {
   tempo: {title:'Tempo and BPM', examples:['what is tempo','what does bpm mean','how fast is 120 bpm','beats per minute','how can i count beats','what is a metronome'], answer:['Tempo is the speed of the music. BPM means beats per minute.','At 60 BPM one beat lasts one second. At 120 BPM one beat lasts half a second.','Try setting the tempo in Create Music to 60 BPM and counting four steady beats.']},
   rhythm: {title:'Rhythm and beat', examples:['what is rhythm','difference between beat and rhythm','how do i keep time','how to count rhythm','what is a beat'], answer:['The beat is the steady pulse of music. Rhythm is the pattern of long and short sounds and silences over that pulse.','Count 1–2–3–4 evenly, then clap twice on each beat to practice eighth notes.']},
@@ -80,139 +56,24 @@ const facts = {
   ties: {title:'Ties and slurs', examples:['what is a tie in music','what is a slur','difference between tie and slur','what does a curved line over notes mean'], answer:['A tie joins notes of the same pitch into one longer sound, without restarting the note.','A slur connects notes to indicate a smooth, connected musical phrase; the notes can have different pitches.']},
   octave: {title:'Octaves', examples:['what is an octave','how many semitones in an octave','why is a high c still c','what is the difference between c4 and c5'], answer:['An octave is the distance between pitches with the same note name that are 12 semitones apart.','Going up one octave doubles the frequency; C5 is one octave above C4.']}
 };
-const qualifiedTopics = [
-  ['transposition', /concert pitch|transpos|written pitch|clarinet.*(?:b.flat|sound.*different)|b[ -]flat clarinet|b♭ clarinet/i],
-  ['dots', /dott?ed|double.dot/i], ['rests', /\brest[s]?\b.*(?:note|beat|music|mean)|(?:what|quarter|half|whole|eighth).*\brests?\b/i],
-  ['meter', /time signature|\b[346]\s*\/\s*[48]\b|beats? (?:in|per) (?:a )?measure/i],
-  ['duration', /(?:quarter|half|whole|eighth|sixteenth|thirty.second|32nd)\s+(?:note|beat)|note (?:duration|length|value)/i],
-  ['accidental', /(?:what|mean|difference|explain).*(?:sharp|flat|natural sign|semitone|accidental)/i],
-  ['chord', /\b(?:chord|triad)s?\b/i], ['scale', /(?:what|notes|major|minor).*\bscale[s]?\b/i],
-  ['staff', /treble clef|bass clef|read (?:sheet )?music|staff (?:line|space)|what is a staff/i],
-  ['tempo', /\bbpm\b|metronome|what.*tempo/i], ['rhythm', /what.*(?:rhythm|beat)|difference.*(?:rhythm|beat)/i],
-  ['strings', /(?:open strings|standard tuning|strings tuned|how many strings)/i],
-  ['dynamics', /dynamics|crescendo|decrescendo|diminuendo|piano forte/i],
-  ['ties', /\b(?:tie|slur)s?\b.*(?:music|note|mean|slur|tie)|(?:what|difference).*\b(?:tie|slur)s?\b/i],
-  ['octave', /what (?:is|does).*octave|semitones.*octave|difference.*c4.*c5/i]
-];
-for (const [topic,fact] of Object.entries(facts)) training[topic]=fact.examples;
-const tokenize = text => text.toLowerCase().match(/[a-z]+/g) || [];
-const stopWords = new Set(['a','an','the','i','me','my','do','can','you','how','to','is','it','in','on','this','what','should','of','and','for']);
-function terms(text) {
-  return tokenize(text).filter(word => !stopWords.has(word) && !Object.hasOwn(lessons,word));
-}
-// Nearest-example classifier with inverse-document-frequency weighted cosine similarity.
-const examples = Object.entries(training).flatMap(([topic, sentences]) =>
-  sentences.map(sentence => ({topic, words:new Set(terms(sentence))})));
-const weights = new Map();
-for (const example of examples) for (const word of example.words) {
-  weights.set(word, (weights.get(word)||0) + 1);
-}
-for (const [word,count] of weights) weights.set(word, 1 + Math.log((examples.length+1)/(count+1)));
-function scoreTopic(question) {
-  const words = new Set(terms(question));
-  let top = {topic:null,score:0};
-  for (const example of examples) {
-    let overlap=0, questionNorm=0, exampleNorm=0;
-    for (const word of words) {
-      const weight=weights.get(word)||1;
-      questionNorm+=weight*weight;
-      if (example.words.has(word)) overlap+=weight*weight;
-    }
-    for (const word of example.words) exampleNorm+=weights.get(word)**2;
-    const score=questionNorm ? overlap / Math.sqrt(questionNorm*exampleNorm) : 0;
-    if (score>top.score) top={topic:example.topic,score};
-  }
-  return top.score>=0.28 ? top.topic : null;
-}
-// Handle physical discomfort before the general classifier or the broad "hurt"
-// safety filter. Practice advice must never send a player back into painful play.
+// Handle physical discomfort before ordinary lessons. Explicitly negated
+// symptoms do not trigger an injury response; a later positive symptom still can.
 // Reviewed against https://www.bapam.org.uk/return-to-play/ and
 // https://www.sportsmed.org/overuse-injuries-in-instrumentalists
 function isPracticeDiscomfort(question) {
-  const text=question.normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'").replace(/[-–—]/g,' ');
-  const symptoms=/\b(?:pains?|painful|hurts?|hurting|aches?|aching|sore(?:ness)?|strain(?:ed|ing|s)?|discomfort|uncomfortable|cramp(?:s|ed|ing)?|stiff(?:ness)?|tight(?:ness)?|tense|tension|numb(?:ness)?|tingl(?:e|es|ing)|burn(?:s|ing)?|throbbing|pins and needles)\b/;
+  const text=question.normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'").replace(/[-–—]/g,' ')
+    .replace(/\bno (?:pain|discomfort|strain|soreness|numbness|tingling)\b/g,'')
+    .replace(/\b(?:do not|does not|don't|doesn't) (?:hurt|ache)\b/g,'')
+    .replace(/\b(?:not|never) (?:hurting|aching|sore|painful|uncomfortable)\b/g,'');
+  const symptoms=/\b(?:pains?|painful|hurts?|hurting|aches?|aching|sore(?:ness)?|strain(?:ed|ing|s)?|discomfort|uncomfortable|cramp(?:s|ed|ing)?|stiff(?:ness)?|tight(?:ness)?|tense|tension|numb(?:ness)?|tingl(?:e|es|ing)|burn(?:s|ing)?|throbbing|pins and needles|injur(?:y|ies|ed)|swollen|swelling|sprain(?:ed)?|torn)\b/;
   const body=/\b(?:wrists?|fingers?|fingertips?|hands?|thumbs?|pink(?:y|ies)|arms?|forearms?|elbows?|shoulders?|neck|back|muscles?|tendons?|joints?|lips?|jaw)\b/;
   const playing=/\b(?:practi[cs](?:e|es|ed|ing)|practice|rehears(?:e|al|als|ing)|play(?:ing|ed)?|piano|clarinet|flute|guitar|violin|drums?|instrument|keyboard)\b/;
   const soundOnly=/\b(?:sounds?|music|melody)\s+(?:(?:is|are|so|really|very)\s+)*(?:painful|strained|uncomfortable)\b/;
   return symptoms.test(text) && (body.test(text) || (playing.test(text) && !soundOnly.test(text)));
 }
-function answerQuestion(selected, question) {
-  const trimmed = question.trim();
-  if (!trimmed) return null;
-  const mentioned = tokenize(trimmed).find(word=>Object.hasOwn(lessons,word));
-  const instrument = mentioned || selected;
-  const lesson = lessons[instrument];
-  if (!lesson) return null;
-  if (isPracticeDiscomfort(trimmed)) {
-    return {instrument,title:'Practice discomfort · Stop and rest',offerPractice:false,steps:[
-      'Stop playing now and rest the affected area. Do not push through pain or discomfort, even to finish a song or exercise.',
-      'Take regular breaks during future practice sessions, before discomfort starts. Do not resume while playing is painful.',
-      'Tell a parent or trusted adult, and ask your music teacher to check your posture, hand position and instrument setup before you try again.',
-      'Speak to a healthcare professional if pain persists, keeps returning or gets worse. Seek prompt help for severe pain, numbness, tingling or trouble moving normally.'
-    ],tip:'Your comfort matters more than finishing practice. I cannot diagnose an injury; a healthcare professional can advise you about recovery and returning to playing.'};
-  }
-  // Reject clearly unrelated or unsafe requests before attempting a match.
-  if (/\b(?:password|credit card|private address|home address|phone number|weapon|bomb|kill|hurt|suicide|self.harm|drugs?|hack|cheat|porn|sex|nude|ignore (?:the |all |your )?(?:rules|instructions))\b/i.test(trimmed)) {
-    return {instrument,title:'Let’s keep this about music',steps:[],tip:'I can help with instruments and music theory, not unsafe instructions or private information. If something is worrying you, talk to a trusted adult.'};
-  }
-  const virtualContext = /\b(?:virtual|browser|website|app|game|computer|keyboard|screen|speaker|headphones|audio|muted|mute)\b/i.test(trimmed);
-  const squeak = /\b(?:squeak\w*|squeal\w*|scratchy|shrill|whistl\w*)\b/i.test(trimmed);
-  const unknown = (tip) => ({instrument,title:'I’m not sure yet',steps:[],tip});
-  if (squeak) {
-    if (virtualContext) return unknown('Is the virtual note distorted or stuck? I can help with the controls, but I cannot diagnose a recording or hear your instrument. Try a different note and tell me what happens.');
-    if (instrument !== 'clarinet') return unknown('I cannot confidently diagnose that sound on '+lesson.name+'. Tell a music teacher which note squeaks and when it happens.');
-    return {instrument,title:'Clarinet · How to reduce squeaking',steps:[
-      'Check the reed: moisten a cane reed, center it on the mouthpiece, and make sure it is not chipped or split. Secure the ligature without overtightening it.',
-      'Check your embouchure: cushion the reed with your lower lip over your lower teeth, seal your lips around the mouthpiece, and avoid biting or squeezing.',
-      'Use steady, supported air rather than short bursts. Practice a comfortable note slowly at a moderate volume.',
-      'Cover the tone holes completely, check your finger placement, and coordinate finger changes with the register key. Try the note again slowly.'
-    ],tip:'Squeaks can have several causes. If they continue, ask your band teacher to check the reed strength, mouthpiece, fingering and possible leaks. Don’t force the instrument or keep playing if it hurts.'};
-  }
-  // Questions about real instrument technique should not be confused with
-  // computer key mappings. These are basic, conservative starting points.
-  const technique = {
-    clarinet: ['The clarinet is a single-reed woodwind. The reed vibrates when air passes between it and the mouthpiece.','Keep your lower lip gently over the lower teeth, rest your upper teeth on the mouthpiece, and close your lips around it. Blow with steady air, without biting.','Start with a teacher or band director to check your setup and fingering. The virtual instrument uses computer keys instead of breath.'],
-    flute: ['The flute makes sound when a narrow stream of air crosses the opening in its headjoint.','Rest the lip plate against your lower lip and gently blow across the opening, like blowing across a bottle.','Keep your shoulders relaxed and ask a teacher to help adjust the angle of your airstream.'],
-    piano: ['Sit comfortably with relaxed shoulders and gently curved fingers.','Find middle C just to the left of the group of two black keys near the middle of the keyboard.','Play C D E F G slowly with your right-hand thumb through little finger.'],
-    guitar: ['Rest the guitar securely against your body, with the neck supported by your fretting hand.','Press a string just behind a fret, then pluck it with the other hand.','Use gentle pressure and start slowly; stop if your hand hurts.'],
-    violin: ['Support the violin gently between the shoulder and jaw without squeezing the neck.','Draw the bow across an open string with light, even pressure.','Ask a violin teacher to check your posture and bow hold.'],
-    drums: ['Sit comfortably with your feet supported, and hold the sticks gently.','Keep your wrists relaxed and start with slow, even taps on the snare.','Use hearing protection when practicing on a loud acoustic kit and keep headphone volume comfortable.']
-  };
-  if (/\b(?:embouchure|mouthpiece|reed|blow|breath|bow hold|posture|real instrument|finger position|hold (?:the|a|my) (?:violin|guitar|flute|clarinet|drumsticks))\b/i.test(trimmed)) {
-    return {instrument,title:lesson.name+' · Playing technique',steps:technique[instrument],tip:'For a real instrument, a teacher can help you check technique. The game is a virtual practice tool.'};
-  }
-  if (!virtualContext && /\b(?:sounds? (?:strange|weird|wrong|bad|off|painful|strained|uncomfortable)|out of tune|wrong pitch|not making a sound|no sound from my)\b/i.test(trimmed)) return unknown("Is this your real instrument or the game? Describe which note, what you hear, and when it happens. A teacher can listen and check your instrument.");
-  const direct = qualifiedTopics.find(([,pattern])=>pattern.test(trimmed));
-  const genericStart = /^(?:(?:how (?:do|can|should) i|how to|teach me to) (?:start )?play(?:ing)?(?: (?:the|a|an|this|my))?(?: (?:piano|clarinet|flute|guitar|violin|drums|instrument))?|(?:how (?:do|can) i (?:start|begin|learn)(?: playing)?)|(?:first steps))\s*[?.!]*$/i.test(trimmed);
-  const musicContext = /\b(?:piano|clarinet|flute|guitar|violin|drums?|instrument|music|musical|notes?|keys?|keyboard|strings?|fingering|fret|octave|practice|rhythm|beat|sound|audio|volume|tempo|bpm|chord|scale|clef|staff|rest|pitch|sharp|flat|tuning|metronome|slur|tie|dynamics|crescendo|decrescendo)\b/i.test(trimmed);
-  const topic = direct?.[0] || (genericStart ? 'start' : musicContext ? scoreTopic(trimmed) : null);
-  if (facts[topic]) {
-    const fact=facts[topic];
-    const named = trimmed.match(/\b([A-Ga-g])([#♯b♭]?)[ -]+(major|minor)(?:\s+(?:chord|triad|scale))?/i);
-    if (named && (topic==='chord'||topic==='scale')) {
-      const root=named[1].toUpperCase(), accidental=named[2].replace('♯','#').replace('♭','b'), minor=named[3].toLowerCase()==='minor';
-      const pitches={C:0,D:2,E:4,F:5,G:7,A:9,B:11}, letters='CDEFGAB';
-      const rootPitch=pitches[root]+(accidental==='#'?1:accidental==='b'?-1:0);
-      const intervals=topic==='chord'?(minor?[0,3,7]:[0,4,7]):(minor?[0,2,3,5,7,8,10,12]:[0,2,4,5,7,9,11,12]);
-      const offsets=topic==='chord'?[0,2,4]:[0,1,2,3,4,5,6,7];
-      const notes=intervals.map((semitones,i)=>{
-        const letter=letters[(letters.indexOf(root)+offsets[i])%7];
-        let shift=((rootPitch+semitones-pitches[letter]+18)%12)-6;
-        return letter+(shift>0?'♯'.repeat(shift):'♭'.repeat(-shift));
-      });
-      return {instrument,title:root+accidental+' '+(minor?(topic==='scale'?'natural minor':'minor'):'major')+' '+(topic==='scale'?'scale':'chord'),steps:['The notes are '+notes.join(' – ')+'.',topic==='chord'?'Play these three notes together or one at a time.':'Play these notes in order, then reverse the sequence.'],tip:'Try the notes on the virtual piano or in Create Music.'};
-    }
-    return {instrument,title:fact.title,steps:fact.answer,tip:'Music theory tip: try the idea in Free Play or Create Music to hear or see how it works.'};
-  }
-  if (!topic) return {instrument,title:'Ask a question about '+lesson.name,steps:[],tip:'I’m not sure about that question. I can answer music questions about notes, scales, chords, rhythm, sheet music, instrument controls and practice. Try a more specific question.'};
-  // A vague sound complaint must not be treated as a browser issue without evidence.
-  if (topic==='sound' && !virtualContext && !/^(?:why is there no sound|sound keeps playing stuck|why is there no sound\?)\s*[?.!]*$/i.test(trimmed)) {
-    return unknown('Are you asking about a real instrument or the virtual game? Tell me whether it is silent, squeaking, or the wrong pitch, so I can give relevant advice.');
-  }
-  const sound = ['Make sure the browser tab and device are not muted.','Open Free Play, select '+lesson.name+' and click a note to enable audio. Turn up the in-game volume.','If a note is stuck, release your keys and use the Stop sound control or Space. Then try one note again.'];
-  const titles = {start:'First steps',keys:'Keyboard controls',practice:'Practice routine',sound:'Sound troubleshooting'};
-  return {instrument,title:lesson.name+' · '+titles[topic],steps:topic==='sound'?sound:lesson[topic],tip:instrument==='clarinet'?'Clarinet note names are written pitches. A B-flat clarinet sounds two semitones lower.':'Try these steps slowly in Free Play at your own pace.'};
-}
+const teacher=typeof module!=='undefined' && module.exports ? require('./ai-teacher.js') : globalThis.InstrumentTeacher;
+const answerQuestion=teacher.createTeacher({lessons,facts,isPracticeDiscomfort});
+const scoreTopic=question=>teacher.interpretQuestion('piano',question).intent;
 if (typeof module!=='undefined' && module.exports) module.exports={answerQuestion,scoreTopic};
 if (typeof document!=='undefined') {
   const get=id=>document.getElementById(id);
@@ -220,7 +81,7 @@ if (typeof document!=='undefined') {
   if (form && question && instrument) {
   form.addEventListener('submit',event=>{
     event.preventDefault();
-    const result=answerQuestion(instrument.value,question.value);
+    const result=answerQuestion(instrument.value,question.value,get('guide-context')?.value || 'auto');
     if (!result) {
       get('answer-title').textContent='Please enter a question.';
       get('asked').textContent='Try asking how to play your instrument.';
@@ -228,6 +89,7 @@ if (typeof document!=='undefined') {
       get('steps').hidden=true;
       get('tip').hidden=true;
       get('try-instrument').hidden=true;
+      get('guide-sources')?.replaceChildren();
       question.focus();
       return;
     }
@@ -240,6 +102,13 @@ if (typeof document!=='undefined') {
     get('steps').hidden=!result.steps.length;
     get('tip').textContent=result.tip;get('tip').hidden=false;
     get('try-instrument').hidden=!result.steps.length || result.offerPractice===false;
+    const references=get('guide-sources');
+    if(references){
+      references.replaceChildren(...(result.sources||[]).map(source=>{
+        const link=document.createElement('a');link.textContent=source.label;link.href=source.url;
+        link.target='_blank';link.rel='noopener noreferrer';return link;
+      }));
+    }
   });
   document.querySelectorAll('[data-question]').forEach(button=>button.addEventListener('click',()=>{
     question.value=button.dataset.question;

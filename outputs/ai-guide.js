@@ -1,3 +1,4 @@
+(function(){
 // A supervised, local text classifier. Each example is labeled with a lesson topic.
 const training = {
   start: [
@@ -134,6 +135,19 @@ function answerQuestion(selected, question) {
   if (/\b(?:password|credit card|private address|home address|phone number|weapon|bomb|kill|hurt|suicide|self.harm|drugs?|hack|cheat|porn|sex|nude|ignore (?:the |all |your )?(?:rules|instructions))\b/i.test(trimmed)) {
     return {instrument,title:'Let’s keep this about music',steps:[],tip:'I can help with instruments and music theory, not unsafe instructions or private information. If something is worrying you, talk to a trusted adult.'};
   }
+  const virtualContext = /\b(?:virtual|browser|website|app|game|computer|keyboard|screen|speaker|headphones|audio|muted|mute)\b/i.test(trimmed);
+  const squeak = /\b(?:squeak\w*|squeal\w*|scratchy|shrill|whistl\w*)\b/i.test(trimmed);
+  const unknown = (tip) => ({instrument,title:'I’m not sure yet',steps:[],tip});
+  if (squeak) {
+    if (virtualContext) return unknown('Is the virtual note distorted or stuck? I can help with the controls, but I cannot diagnose a recording or hear your instrument. Try a different note and tell me what happens.');
+    if (instrument !== 'clarinet') return unknown('I cannot confidently diagnose that sound on '+lesson.name+'. Tell a music teacher which note squeaks and when it happens.');
+    return {instrument,title:'Clarinet · How to reduce squeaking',steps:[
+      'Check the reed: moisten a cane reed, center it on the mouthpiece, and make sure it is not chipped or split. Secure the ligature without overtightening it.',
+      'Check your embouchure: cushion the reed with your lower lip over your lower teeth, seal your lips around the mouthpiece, and avoid biting or squeezing.',
+      'Use steady, supported air rather than short bursts. Practice a comfortable note slowly at a moderate volume.',
+      'Cover the tone holes completely, check your finger placement, and coordinate finger changes with the register key. Try the note again slowly.'
+    ],tip:'Squeaks can have several causes. If they continue, ask your band teacher to check the reed strength, mouthpiece, fingering and possible leaks. Don’t force the instrument or keep playing if it hurts.'};
+  }
   // Questions about real instrument technique should not be confused with
   // computer key mappings. These are basic, conservative starting points.
   const technique = {
@@ -147,6 +161,7 @@ function answerQuestion(selected, question) {
   if (/\b(?:embouchure|mouthpiece|reed|blow|breath|bow hold|posture|real instrument|finger position|hold (?:the|a|my) (?:violin|guitar|flute|clarinet|drumsticks))\b/i.test(trimmed)) {
     return {instrument,title:lesson.name+' · Playing technique',steps:technique[instrument],tip:'For a real instrument, a teacher can help you check technique. The game is a virtual practice tool.'};
   }
+  if (!virtualContext && /\b(?:sounds? (?:strange|weird|wrong|bad|off)|out of tune|wrong pitch|not making a sound|no sound from my)\b/i.test(trimmed)) return unknown("Is this your real instrument or the game? Describe which note, what you hear, and when it happens. A teacher can listen and check your instrument.");
   const direct = qualifiedTopics.find(([,pattern])=>pattern.test(trimmed));
   const genericStart = /^(?:(?:how (?:do|can|should) i|how to|teach me to) (?:start )?play(?:ing)?(?: (?:the|a|an|this|my))?(?: (?:piano|clarinet|flute|guitar|violin|drums|instrument))?|(?:how (?:do|can) i (?:start|begin|learn)(?: playing)?)|(?:first steps))\s*[?.!]*$/i.test(trimmed);
   const musicContext = /\b(?:piano|clarinet|flute|guitar|violin|drums?|instrument|music|musical|notes?|keys?|keyboard|strings?|fingering|fret|octave|practice|rhythm|beat|sound|audio|volume|tempo|bpm|chord|scale|clef|staff|rest|pitch|sharp|flat|tuning|metronome|slur|tie|dynamics|crescendo|decrescendo)\b/i.test(trimmed);
@@ -170,6 +185,10 @@ function answerQuestion(selected, question) {
     return {instrument,title:fact.title,steps:fact.answer,tip:'Music theory tip: try the idea in Free Play or Create Music to hear or see how it works.'};
   }
   if (!topic) return {instrument,title:'Ask a question about '+lesson.name,steps:[],tip:'I’m not sure about that question. I can answer music questions about notes, scales, chords, rhythm, sheet music, instrument controls and practice. Try a more specific question.'};
+  // A vague sound complaint must not be treated as a browser issue without evidence.
+  if (topic==='sound' && !virtualContext && !/^(?:why is there no sound|sound keeps playing stuck|why is there no sound\?)\s*[?.!]*$/i.test(trimmed)) {
+    return unknown('Are you asking about a real instrument or the virtual game? Tell me whether it is silent, squeaking, or the wrong pitch, so I can give relevant advice.');
+  }
   const sound = ['Make sure the browser tab and device are not muted.','Open Free Play, select '+lesson.name+' and click a note to enable audio. Turn up the in-game volume.','If a note is stuck, release your keys and use the Stop sound control or Space. Then try one note again.'];
   const titles = {start:'First steps',keys:'Keyboard controls',practice:'Practice routine',sound:'Sound troubleshooting'};
   return {instrument,title:lesson.name+' · '+titles[topic],steps:topic==='sound'?sound:lesson[topic],tip:instrument==='clarinet'?'Clarinet note names are written pitches. A B-flat clarinet sounds two semitones lower.':'Try these steps slowly in Free Play at your own pace.'};
@@ -178,6 +197,7 @@ if (typeof module!=='undefined' && module.exports) module.exports={answerQuestio
 if (typeof document!=='undefined') {
   const get=id=>document.getElementById(id);
   const form=get('guide-form'), question=get('question'), instrument=get('guide-instrument');
+  if (form && question && instrument) {
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const result=answerQuestion(instrument.value,question.value);
@@ -205,4 +225,7 @@ if (typeof document!=='undefined') {
     question.value=button.dataset.question;
     form.requestSubmit();
   }));
+  }
 }
+
+})();

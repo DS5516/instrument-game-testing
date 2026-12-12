@@ -77,11 +77,31 @@ const scoreTopic=question=>teacher.interpretQuestion('piano',question).intent;
 if (typeof module!=='undefined' && module.exports) module.exports={answerQuestion,scoreTopic};
 if (typeof document!=='undefined') {
   const get=id=>document.getElementById(id);
+  function showFingering(result) {
+    const diagram=get('fingering-diagram');
+    if (!diagram) return;
+    diagram.hidden=result?.instrument!=='clarinet' || !Array.isArray(result.fingering);
+    if (diagram.hidden) return;
+    const pressed=new Set(result.fingering);
+    function hole(key,label) {
+      const marker=document.createElement('span');
+      marker.textContent=(pressed.has(key)?'● ':'○ ')+label;
+      marker.ariaLabel=label+(pressed.has(key)?' pressed':' open');
+      if (key==='R1') marker.className='lower-hand';
+      pressed.delete(key);
+      return marker;
+    }
+    get('thumb-holes').replaceChildren(hole('R','Register'),hole('T','Thumb'));
+    get('front-holes').replaceChildren(...['Left','Right'].flatMap(hand=>
+      ['index','middle','ring'].map((finger,i)=>hole(hand[0]+(i+1),hand+' '+finger))));
+    get('extra-keys').textContent=pressed.size?'Also press '+[...pressed].map(key=>teacher.clarinetKeyName(key)).join(', '):'';
+  }
   const form=get('guide-form'), question=get('question'), instrument=get('guide-instrument');
   if (form && question && instrument) {
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const result=answerQuestion(instrument.value,question.value,get('guide-context')?.value || 'auto');
+    showFingering(result);
     if (!result) {
       get('answer-title').textContent='Please enter a question.';
       get('asked').textContent='Try asking how to play your instrument.';

@@ -251,7 +251,7 @@ function createTeacher({lessons,facts,isPracticeDiscomfort}){
     return reply(facts[intent].title,facts[intent].answer,'Try the idea slowly in Free Play or Create Music. Ask for a specific example if you need one.',{sources:[sources.theory]});
   };
 }
-const api={createTeacher,interpretQuestion,parseNote,clarinetFingerings,fluteFingerings};
+const api={createTeacher,interpretQuestion,parseNote,clarinetFingerings,fluteFingerings,clarinetKeyName:key=>fingerNames[key]};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.InstrumentTeacher=api;
 })(globalThis);

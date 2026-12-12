@@ -118,8 +118,16 @@ for (const page of ['ai-guide.html', 'ai-melody.html']) {
     assert.equal(get('guide-sources').children.length,0);
     view.submit('Please show the fingering for written C4','clarinet','real');
     assert.equal(get('answer-title').textContent,'B-flat clarinet · Written C4 fingering');
+    assert.equal(get('fingering-diagram').hidden,false);
+    assert.deepEqual(Array.from(get('front-holes').children,m=>m.textContent[0]),['●','●','●','○','○','○']);
+    assert.equal(get('thumb-holes').children[1].textContent,'● Thumb');
     assert.match(get('guide-sources').children[0].href,/cl_bas_1\.html$/);
     assert.equal(get('guide-sources').children[0].rel,'noopener noreferrer');
+    view.submit('How do I finger Bb4?', 'clarinet');
+    assert.equal(get('thumb-holes').children[0].textContent,'● Register');
+    assert.match(get('extra-keys').textContent,/A throat key/);
+    view.submit('What does forte mean?');
+    assert.equal(get('fingering-diagram').hidden,true);
     view.submit('');
     assert.equal(get('guide-sources').children.length,0);
   });

@@ -78,6 +78,7 @@ button{color:var(--text);background:#1a2c43;border:1px solid #3a506b}
 @media(prefers-reduced-motion:reduce){button,.action{transition:none}}
 .hero{padding:18px 24px;margin-bottom:16px}.hero-art{width:125px;flex-basis:125px}.hero h1{font-size:clamp(28px,4vw,40px)}.hero .intro{margin:9px 0;font-size:14px}.question-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.question-options select{margin-bottom:12px}.guide-sources{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;font-size:12px}.guide-sources a{color:var(--mint);text-decoration:underline}.guide-sources:empty{display:none}
 @media(max-width:500px){main{padding-top:12px}.hero{padding:16px}.hero .hero-badges{display:none}.panel-head{margin-bottom:14px}.question-options{grid-template-columns:1fr 1fr}.question-options select{font-size:13px;padding:10px 6px}}
+#fingering-diagram{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px}.finger-chart{display:flex;gap:2em;margin:.5em 0}.finger-chart strong{font-size:.85em}.finger-chart span{display:block}.finger-chart .lower-hand{margin-top:.5em}#fingering-diagram figcaption{font-weight:700}
 </style>
 </head>
 <body>
@@ -109,7 +110,7 @@ button{color:var(--text);background:#1a2c43;border:1px solid #3a506b}
 <div class="answer-top"><p class="tag"><span aria-hidden="true">♪</span> Your lesson</p><span class="lesson-badge">Learn at your pace</span></div>
 <h2 id="answer-title">Ready to help</h2><p class="question-label" id="asked">Choose an instrument and ask a question.</p>
 <div class="empty" aria-hidden="true"><div class="empty-mark">♫</div><strong>Let's make some music.</strong><p>Your personalized playing steps will appear here.</p></div>
-<ol id="steps" hidden></ol><p id="tip" hidden></p><div id="guide-sources" class="guide-sources" aria-label="Answer references"></div><a class="action" href="index.html" id="try-instrument" hidden><span aria-hidden="true">▶</span> Try in Free Play →</a>
+<figure id="fingering-diagram" hidden><figcaption>Clarinet fingering · ● pressed · ○ open</figcaption><div class="finger-chart"><div><strong>Behind</strong><div id="thumb-holes"></div></div><div><strong>Front</strong><div id="front-holes"></div></div></div><div id="extra-keys"></div></figure><ol id="steps" hidden></ol><p id="tip" hidden></p><div id="guide-sources" class="guide-sources" aria-label="Answer references"></div><a class="action" href="index.html" id="try-instrument" hidden><span aria-hidden="true">▶</span> Try in Free Play →</a>
 </section>
 </div>
 <p class="footer"><span aria-hidden="true">✦</span> Every musician starts with one note.</p>

@@ -75,6 +75,7 @@ const teacher=typeof module!=='undefined' && module.exports ? require('./ai-teac
 const answerQuestion=teacher.createTeacher({lessons,facts,isPracticeDiscomfort});
 const scoreTopic=question=>teacher.interpretQuestion('piano',question).intent;
 if (typeof module!=='undefined' && module.exports) module.exports={answerQuestion,scoreTopic};
+else globalThis.instrumentAnswer = answerQuestion;
 if (typeof document!=='undefined') {
   const get=id=>document.getElementById(id);
   const form=get('guide-form'), question=get('question'), instrument=get('guide-instrument');

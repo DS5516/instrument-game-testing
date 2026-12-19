@@ -1,5 +1,12 @@
 # Instrument Testing Versions
 
+## Free and Pro membership simulation
+
+- Added a plan comparison, device profile, membership controls and Pro Teacher. The simulation costs $0. Free Play, the beginner guide, sheet tools and Rhythm Mode remain available to everyone.
+- Completed rhythm games save the most recent hit count, misses and combo per instrument in existing browser progress. The teacher uses those figures with the selected goal and level. Conversation context lasts until the lesson is cleared or the page closes.
+- On static hosting, Pro uses the built-in coach. To enable online answers, deploy the Node function at `/api/teacher` on Vercel. Set `MEMBERSHIP_SECRET` to an independent, randomly generated server secret of at least 32 characters and set `OPENAI_API_KEY` in the server environment, then redeploy. `OPENAI_MODEL` is optional. Never commit these values. Verify that GET `/api/teacher` returns `configured: true` and `live: true`. Activate the simulated plan on that deployment.
+- A simulated upgrade is open to everyone. The signed cookie lasts 30 days. The request throttle is per server instance. Use a provider spending limit and a shared deployment rate limit before opening model access to a large audience.
+
 ## Beginner teaching guide — context, fingering and clarification (2026-12-06)
 
 - Replace nearest-word lesson selection with a bounded request interpreter that combines the requested task, instrument, real/virtual context, note, accidental and octave. Respect explicit context negation and ask for missing details; do not claim general-purpose language understanding or a diagnosis.

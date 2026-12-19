@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account &middot; Instrument Testing</title>
+  <link rel="stylesheet" href="membership.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><span aria-hidden="true">&#9834;</span> Instrument Testing</a>
+  <nav aria-label="Account navigation">
+    <a href="ai-guide.html">Free guide</a>
+    <a href="pricing.html">Plans</a>
+    <a href="account.html" aria-current="page">Account</a>
+    <a href="membership.html">Membership</a>
+    <a href="teacher.html">Pro Teacher</a>
+  </nav>
+</header>
+<main>
+
+<section class="card compact">
+  <p class="kicker">Account</p><h1>Your practice profile</h1>
+  <p>Your preferences are saved in this browser. Use the same device to return to them.</p>
+  <div class="row"><strong id="plan-label"></strong><a href="membership.html">Manage plan</a></div>
+  <form id="profile">
+    <label>Instrument<select id="instrument"></select></label>
+    <label>Experience<select id="level"></select></label>
+    <label>Practice goal<select id="goal"></select></label>
+    <button class="button">Save preferences</button>
+  </form>
+  <a id="coach-link" href="teacher.html">Open Pro Teacher</a>
+</section>
+<p role="status" id="status"></p>
+</main>
+<script src="practice-coach.js"></script>
+<script src="membership.js"></script>
+</body>
+</html>

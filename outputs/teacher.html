@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pro Teacher &middot; Instrument Testing</title>
+  <link rel="stylesheet" href="membership.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><span aria-hidden="true">&#9834;</span> Instrument Testing</a>
+  <nav aria-label="Account navigation">
+    <a href="ai-guide.html">Free guide</a>
+    <a href="pricing.html">Plans</a>
+    <a href="account.html">Account</a>
+    <a href="membership.html">Membership</a>
+    <a href="teacher.html" aria-current="page">Pro Teacher</a>
+  </nav>
+</header>
+<main>
+
+<section class="card compact" id="locked" hidden>
+  <h1>Pro Teacher</h1><p>Try a simulated Pro membership for personalized practice feedback and follow-up questions.</p>
+  <a class="button" href="membership.html">Try Pro for free</a>
+  <a href="ai-guide.html">Ask the free guide</a>
+</section>
+<section id="studio" hidden>
+  <div class="row"><h1>Pro Teacher</h1><button id="clear" class="secondary button">New lesson</button></div>
+  <div class="lesson">
+    <aside class="card pro">
+      <p class="kicker">Your practice plan</p><h2 id="focus"></h2>
+      <p id="feedback"></p><a href="account.html">Change practice preferences</a>
+      <a class="button secondary" href="index.html">Open the game</a>
+    </aside>
+    <div class="card">
+      <p id="availability"></p>
+      <div id="conversation" role="log" aria-label="Current lesson"></div>
+      <form id="ask">
+        <label for="prompt">Ask a music question</label>
+        <textarea id="prompt" maxlength="600" rows="3" required placeholder="How do chord inversions work?"></textarea>
+        <small id="privacy"></small>
+        <button class="button" id="send">Ask teacher</button>
+      </form>
+    </div>
+  </div>
+</section>
+<p role="status" id="status"></p>
+</main>
+<script src="ai-teacher.js?v=2"></script>
+<script src="ai-guide.js?v=7"></script>
+<script src="practice-coach.js"></script>
+<script src="membership.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Membership &middot; Instrument Testing</title>
+  <link rel="stylesheet" href="membership.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><span aria-hidden="true">&#9834;</span> Instrument Testing</a>
+  <nav aria-label="Account navigation">
+    <a href="ai-guide.html">Free guide</a>
+    <a href="pricing.html">Plans</a>
+    <a href="account.html">Account</a>
+    <a href="membership.html" aria-current="page">Membership</a>
+    <a href="teacher.html">Pro Teacher</a>
+  </nav>
+</header>
+<main>
+
+<section class="card compact">
+  <p class="kicker">Membership</p><h1 id="plan-label">Checking plan...</h1>
+  <p id="plan-description"></p>
+  <div class="row"><span>Cost today</span><strong>$0</strong></div>
+  <div class="row"><span>Billing</span><strong>Simulation only</strong></div>
+  <p id="availability"></p>
+  <p>No payment details or automatic charges. Switching plans keeps your songs and progress.</p>
+  <a class="button" id="coach-link" href="teacher.html" hidden>Open Pro Teacher</a>
+  <button class="button" id="switch-plan" disabled>Checking membership...</button>
+  <a href="pricing.html">Compare plans</a>
+</section>
+<p role="status" id="status"></p>
+</main>
+<script src="practice-coach.js"></script>
+<script src="membership.js"></script>
+</body>
+</html>

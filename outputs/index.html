@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071427">
   <title>Instrument Testing</title>
-  <link rel="stylesheet" href="style.css?v=0.8.5">
+  <link rel="stylesheet" href="style.css?v=0.8.6">
 </head>
 <body>
   <main class="app-shell">
@@ -133,6 +133,16 @@
     </section>
     <section id="chooser" class="chooser">
       <div class="chooser-head"><button id="chooser-back" class="back-button" type="button" hidden>← Back</button><div class="intro"><p id="chooser-context" class="eyebrow">FREE PLAY</p><h1>Choose an instrument.<br><span>Play right away.</span></h1><p id="chooser-copy" class="intro-copy">Pick one to start making music immediately.</p></div></div>
+      <button type="button" id="quiz-open" aria-haspopup="dialog">Not sure what to play? <strong>Take the 3-question quiz →</strong></button>
+      <dialog id="instrument-quiz" aria-labelledby="quiz-title">
+        <div class="quiz-header">
+          <span id="quiz-progress" class="eyebrow"></span>
+          <button type="button" id="quiz-close" aria-label="Close quiz">×</button>
+        </div>
+        <h2 id="quiz-title" tabindex="-1"></h2>
+        <div id="quiz-options"></div>
+        <button type="button" id="quiz-back">← Back</button>
+      </dialog>
       <div class="instrument-grid" aria-label="Choose an instrument">
         <button class="instrument-card card-piano" data-instrument="piano"><span class="card-icon">♬</span><span class="card-name">Piano</span><span class="card-detail">Keys & notes</span><span class="card-arrow">↗</span></button>
         <button class="instrument-card card-guitar" data-instrument="guitar"><span class="card-icon">♩</span><span class="card-name">Guitar</span><span class="card-detail">Six strings</span><span class="card-arrow">↗</span></button>
@@ -181,5 +191,6 @@
   <script src="sheet-expression.js?v=0.8.5"></script>
   <script src="sheet-musicxml.js?v=0.8.3"></script>
   <script src="script.js?v=0.8.6"></script>
+  <script src="instrument-quiz.js"></script>
 </body>
 </html>

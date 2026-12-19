@@ -16,8 +16,9 @@ main{max-width:1200px;margin:auto;padding:38px 24px 48px}.intro{margin-bottom:26
 @media(max-width:760px){.qa-content{grid-template-columns:1fr;gap:16px}.qa-panel .qa-result{border-left:0;padding-left:0;padding-top:16px;border-top:1px solid var(--line)}}
 .question-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.question-options label{display:block;font-size:13px;margin-bottom:5px}.question-options select{width:100%;min-width:0}.guide-sources{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;font-size:12px}.guide-sources a{color:var(--mint);text-decoration:underline}.guide-sources:empty{display:none}
 @media(max-width:500px){.question-options select{font-size:13px;padding:10px 6px}.intro{margin-bottom:16px}main{padding-top:18px}}
-#fingering-diagram{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px}.finger-chart{display:flex;gap:2em;margin:.5em 0}.finger-chart strong{font-size:.85em}.finger-chart span{display:block}.finger-chart .lower-hand{margin-top:.5em}#fingering-diagram figcaption{font-weight:700}
+
 </style>
+<link rel="stylesheet" href="fingerings.css">
 </head>
 <body>
 <header><div class="top"><a class="brand" href="index.html"><span>♪</span>Instrument Testing</a><div style="display:flex;gap:16px;flex-wrap:wrap"><a class="back" href="ai-guide.html">AI Instrument Guide →</a><a class="back" href="index.html">← Back to instruments</a></div></div></header>
@@ -26,7 +27,8 @@ main{max-width:1200px;margin:auto;padding:38px 24px 48px}.intro{margin-bottom:26
 <section class="panel qa-panel" aria-labelledby="qa-heading"><div class="panel-head"><div><h2 id="qa-heading">✦ Ask AI a music question</h2><p>Ask about your instrument, comfortable practice, notes or music theory.</p></div><a class="back" href="ai-guide.html">Full AI Instrument Guide →</a></div>
 <div class="qa-content">
 <form id="guide-form"><label for="question">Your question</label><textarea id="question" required maxlength="240" placeholder="My wrist hurts when I practice. What should I do?"></textarea><div class="question-options"><div><label for="guide-instrument">Instrument</label><select id="guide-instrument"><option value="piano">Piano</option><option value="clarinet">B-flat clarinet</option><option value="flute">Flute</option><option value="guitar">Guitar</option><option value="violin">Violin</option><option value="drums">Drums</option></select></div><div><label for="guide-context">Playing context</label><select id="guide-context"><option value="auto">Let the guide ask</option><option value="real">Real instrument</option><option value="virtual">Virtual game</option></select></div></div><button class="primary" type="submit">Ask AI</button></form>
-<div class="qa-result" aria-live="polite"><h2 id="answer-title">Ready to help</h2><p id="asked">Type a music question above.</p><figure id="fingering-diagram" hidden><figcaption>Clarinet fingering · ● pressed · ○ open</figcaption><div class="finger-chart"><div><strong>Behind</strong><div id="thumb-holes"></div></div><div><strong>Front</strong><div id="front-holes"></div></div></div><div id="extra-keys"></div></figure><ol id="steps" hidden></ol><p id="tip" hidden></p><div id="guide-sources" class="guide-sources" aria-label="Answer references"></div><a class="action secondary" id="try-instrument" href="index.html" hidden>Try in Free Play →</a></div>
+<button type="button" id="show-positions">Explore finger positions</button>
+<div class="qa-result" aria-live="polite"><h2 id="answer-title">Ready to help</h2><p id="asked">Type a music question above.</p><figure id="fingering-diagram" hidden><figcaption id="chart-title"></figcaption><div id="chart-options"></div><div id="wind-chart" hidden><div id="thumb-holes"></div><div id="front-holes"></div><div id="extra-keys"></div></div><div id="position-board"></div><div id="position-help" role="status"></div></figure><ol id="steps" hidden></ol><p id="tip" hidden></p><div id="guide-sources" class="guide-sources" aria-label="Answer references"></div><a class="action secondary" id="try-instrument" href="index.html" hidden>Try in Free Play →</a></div>
 </div><details><summary>How answers work</summary><p>This local guide considers the request, instrument, playing context and note together. It uses reviewed beginner explanations and supported fingerings, and asks when information is missing. It cannot hear you play or diagnose injuries or instrument faults. Your questions stay in your browser.</p></details></section>
 <div class="workspace">
 <section class="panel settings" aria-labelledby="settings-title"><h2 id="settings-title">Shape your melody</h2>
@@ -47,6 +49,6 @@ main{max-width:1200px;margin:auto;padding:38px 24px 48px}.intro{margin-bottom:26
 </section></div>
 </main>
 <script src="ai-melody.js?v=3"></script>
-<script src="ai-teacher.js?v=1"></script>
-<script src="ai-guide.js?v=5"></script>
+<script src="ai-teacher.js?v=2"></script>
+<script src="ai-guide.js?v=6"></script>
 </body></html>

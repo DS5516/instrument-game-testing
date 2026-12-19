@@ -146,7 +146,7 @@ test('both HTML pages put the question first and load the same teacher before th
   for(const name of ['ai-guide.html','ai-melody.html']){
     const html=fs.readFileSync(require.resolve('../outputs/'+name),'utf8');
     assert.ok(html.indexOf('id="question"')<html.indexOf('id="guide-instrument"'));
-    assert.ok(html.indexOf('ai-teacher.js?v=1')<html.indexOf('ai-guide.js?v=5'));
+    assert.match(html,/ai-teacher\.js\?v=\d+[\s\S]*ai-guide\.js\?v=\d+/);
     assert.match(html,/id="guide-context"/);
     assert.match(html,/id="guide-sources"/);
   }

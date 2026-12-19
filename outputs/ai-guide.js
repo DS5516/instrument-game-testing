@@ -77,27 +77,152 @@ const scoreTopic=question=>teacher.interpretQuestion('piano',question).intent;
 if (typeof module!=='undefined' && module.exports) module.exports={answerQuestion,scoreTopic};
 if (typeof document!=='undefined') {
   const get=id=>document.getElementById(id);
-  function showFingering(result) {
-    const diagram=get('fingering-diagram');
-    if (!diagram) return;
-    diagram.hidden=result?.instrument!=='clarinet' || !Array.isArray(result.fingering);
-    if (diagram.hidden) return;
+  const form=get('guide-form'), question=get('question'), instrument=get('guide-instrument');
+  const examples={
+    piano:'Right hand fingering for the C major scale?',
+    clarinet:'How do I finger written C4?',
+    flute:'How do I finger G4?',
+    guitar:'How do I play a C major chord on guitar?',
+    violin:'How do I finger B4 on the A string?',
+    drums:'Which fingers should I use for the snare?'
+  };
+  function explore(prompt) {
+    question.value=prompt;
+    form.requestSubmit();
+    get('fingering-diagram').scrollIntoView?.({block:'nearest'});
+  }
+  function control(label,action) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=label;
+    button.addEventListener('click',action);
+    return button;
+  }
+  function explain(label,description,active=false) {
+    const button=control(label,()=>{
+      get('position-help').textContent=description;
+    });
+    button.ariaLabel=description;
+    button.className=active?'target':'';
+    return button;
+  }
+  function windChart(result) {
+    const clarinet=result.instrument==='clarinet';
     const pressed=new Set(result.fingering);
+    const select=document.createElement('select');
+    select.ariaLabel=clarinet?'Written note':'Concert note';
+    const names=Object.keys(clarinet?teacher.clarinetFingerings:teacher.fluteFingerings);
+    select.replaceChildren(...names.map(name=>{
+      const option=document.createElement('option');
+      option.value=name;
+      option.textContent=(clarinet?'Written ':'Concert ')+name;
+      return option;
+    }));
+    select.value=teacher.pitchName(result.writtenMidi);
+    select.addEventListener('change',()=>{
+      explore('How do I finger '+(clarinet?'written ':'')+select.value+'?');
+      get('chart-options').firstElementChild.focus({preventScroll:true});
+    });
+    get('chart-options').replaceChildren(select);
+    get('wind-chart').hidden=false;
     function hole(key,label) {
-      const marker=document.createElement('span');
-      marker.textContent=(pressed.has(key)?'● ':'○ ')+label;
-      marker.ariaLabel=label+(pressed.has(key)?' pressed':' open');
-      if (key==='R1') marker.className='lower-hand';
-      pressed.delete(key);
-      return marker;
+      const down=pressed.delete(key);
+      return explain((down?'● ':'○ ')+label,label+(down?' — press':' — leave open'),down);
     }
-    get('thumb-holes').replaceChildren(hole('R','Register'),hole('T','Thumb'));
+    get('thumb-holes').replaceChildren(...(clarinet?[hole('R','Register'),hole('T','Thumb')]:[hole('T','B-natural thumb')]));
     get('front-holes').replaceChildren(...['Left','Right'].flatMap(hand=>
       ['index','middle','ring'].map((finger,i)=>hole(hand[0]+(i+1),hand+' '+finger))));
     get('extra-keys').textContent=pressed.size?'Also press '+[...pressed].map(key=>teacher.clarinetKeyName(key)).join(', '):'';
+    get('position-help').textContent='● Press   ○ Leave open · Tap a position to check it.';
   }
-  const form=get('guide-form'), question=get('question'), instrument=get('guide-instrument');
+  function pianoChart(result,board) {
+    const scale=result.scaleHand;
+    const fingers=scale==='Left'?[5,4,3,2,1,3,2,1]:[1,2,3,1,2,3,4,5];
+    const start=scale==='Left'?48:scale?60:Math.min(96,Math.floor(result.writtenMidi/12)*12);
+    const keys=[];
+    let whites=0;
+    for(let midi=Math.max(21,start);midi<=Math.min(108,start+12);midi++){
+      const name=teacher.pitchName(midi);
+      const black=name.length===3;
+      const number=scale&&!black?fingers[whites]:null;
+      const info=number?scale+' hand · '+name+' · '+['','thumb','index','middle','ring','little finger'][number]:name;
+      const key=explain(name+(number?'\n'+number:''),info,midi===result.writtenMidi);
+      key.className+=black?' accidental':' natural';
+      if(black)key.style.left=(whites*12.5)+'%';
+      else whites++;
+      keys.push(key);
+    }
+    board.className='mini-piano';
+    board.replaceChildren(...keys);
+    get('position-help').textContent=scale?scale+' hand · Tap a white key to see which finger to use.':teacher.pitchName(result.writtenMidi)+' · Highlighted key';
+    get('chart-options').replaceChildren(...['Left','Right'].map(hand=>control(hand+' hand',()=>explore(hand+' hand fingering for the C major scale?'))));
+  }
+  function stringChart(result,board) {
+    const violin=result.instrument==='violin';
+    const strings=violin?['E','A','D','G']:['high E','B','G','D','A','low E'];
+    const chord=[0,1,0,2,3,-1];
+    function draw(position) {
+      const first=Math.max(1,(position?.fret||0)-2);
+      const count=violin?7:Math.min(5,21-first);
+      board.className=violin?'strings violin':'strings';
+      const rows=strings.map((name,i)=>{
+        const stop=result.openC?chord[i]:violin?(name===result.string?result.offset:null):(name===position.s?position.fret:null);
+        const finger=violin?result.finger:stop;
+        const action=stop===null?'Skip this string':stop===-1?'Mute this string':stop===0?'Play open':
+          violin?'Use finger '+finger:'Fret '+stop+(result.openC?' · '+['','index','middle','ring'][stop]:'');
+        const row=explain('',name+' · '+action,stop!==null&&stop>=0);
+        const label=document.createElement('span');
+        label.textContent=name;
+        const line=document.createElement('span');
+        line.className='string-line';
+        line.style.gridTemplateColumns='repeat('+count+',1fr)';
+        const cells=Array.from({length:count},(_,j)=>{
+          const cell=document.createElement('span');
+          if(stop===first+j){
+            cell.className='contact';
+            cell.textContent=violin||result.openC?finger:'●';
+          }
+          return cell;
+        });
+        line.replaceChildren(...cells);
+        const open=document.createElement('span');
+        open.textContent=stop===0?'○':stop===-1?'×':'';
+        row.replaceChildren(label,open,line);
+        return row;
+      });
+      board.replaceChildren(...rows);
+      get('position-help').textContent=result.openC?'× Skip · ○ Open · 1 index, 2 middle, 3 ring':violin?
+        result.string+' string · Finger '+result.finger+' · First position':
+        position.s+' · '+(position.fret?'Fret '+position.fret:'Open')+' · Showing frets '+first+'–'+(first+count-1);
+    }
+    draw(result.positions?.[0]);
+    if(result.positions) get('chart-options').replaceChildren(...result.positions.map(p=>control(p.s+' · '+(p.fret||'open'),()=>draw(p))));
+    if(violin) get('chart-options').replaceChildren(...['G','D','A','E'].map((s,i)=>control(s+' string',()=>explore('How do I finger '+['A3','E4','B4','F#5'][i]+' on the '+s+' string?'))));
+  }
+  function showFingering(result) {
+    const diagram=get('fingering-diagram'),board=get('position-board');
+    diagram.hidden=true;
+    if(!result?.steps.length)return;
+    get('wind-chart').hidden=true;
+    get('chart-options').replaceChildren();
+    board.replaceChildren();
+    board.className='';
+    get('chart-title').textContent=result.title;
+    if(result.fingering)windChart(result);
+    else if(result.instrument==='piano'&&(result.scaleHand||result.writtenMidi))pianoChart(result,board);
+    else if(result.positions||result.string||result.openC)stringChart(result,board);
+    else if(result.instrument==='drums'&&result.intent==='fingering'){
+      board.className='sticking';
+      board.replaceChildren(...[['Hi-hat','Right hand on closed hi-hat'],['Rack tom','Either hand · alternate strokes'],['Ride','Right hand on ride'],['Hi-hat pedal','Left foot closes the hi-hat'],['Snare','Left hand on backbeats'],['Kick','Right foot on bass pedal']].map(([name,help])=>explain(name,help)));
+      get('position-help').textContent='Right-handed kit · Tap a part for a playing suggestion.';
+    }else return;
+    diagram.hidden=false;
+  }
   if (form && question && instrument) {
+  get('show-positions').addEventListener('click',()=>explore(examples[instrument.value]));
+  instrument.addEventListener('change',()=>{
+    get('fingering-diagram').hidden=true;
+  });
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const result=answerQuestion(instrument.value,question.value,get('guide-context')?.value || 'auto');

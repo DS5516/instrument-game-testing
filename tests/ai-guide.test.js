@@ -82,7 +82,7 @@ function pageHarness(filename) {
   const html = fs.readFileSync(path.join(outputs, filename), 'utf8');
   const elements = new Map();
   function element() {
-    return { value:'', textContent:'', hidden:false, children:[], handlers:{},
+    return { value:'', textContent:'', hidden:false, children:[], handlers:{}, style:{},
       addEventListener(type, fn) { this.handlers[type] = fn; },
       replaceChildren(...children) { this.children = children; },
       focus() { this.focused = true; },
@@ -107,6 +107,25 @@ function pageHarness(filename) {
 }
 
 for (const page of ['ai-guide.html', 'ai-melody.html']) {
+  test(page+' opens and explains positions for every instrument',()=>{
+    const view=pageHarness(page), get=id=>view.elements.get(id);
+    for(const [instrument,count] of Object.entries({piano:13,guitar:6,violin:4,drums:6,clarinet:6,flute:6})){
+      get('guide-instrument').value=instrument;
+      get('show-positions').handlers.click();
+      assert.equal(get('fingering-diagram').hidden,false,instrument);
+      const board=get('wind-chart').hidden?get('position-board'):get('front-holes');
+      assert.equal(board.children.length,count,instrument);
+      board.children[0].handlers.click();
+      assert.equal(get('position-help').textContent,board.children[0].ariaLabel);
+    }
+    view.submit('How do I play a C chord on guitar?','guitar');
+    assert.deepEqual(Array.from(get('position-board').children,row=>row.children[1].textContent),['○','','○','','','×']);
+    view.submit('How do I finger C4?','guitar');
+    get('chart-options').children[1].handlers.click();
+    assert.match(get('position-help').textContent,/G · Fret 5/);
+    view.submit('My wrist hurts','guitar');
+    assert.equal(get('fingering-diagram').hidden,true);
+  });
   test(`${page}: context controls and answer references follow the submitted question`, () => {
     const view=pageHarness(page), get=id=>view.elements.get(id);
     view.submit('There is no sound','clarinet','real');
@@ -165,8 +184,7 @@ test('Melody Maker question form precedes composition controls and both pages lo
   assert.ok(melody.html.indexOf('id="question"') < melody.html.indexOf('class="workspace"'));
   for (const name of ['ai-guide.html', 'ai-melody.html']) {
     const html=fs.readFileSync(path.join(outputs, name), 'utf8');
-    assert.match(html, /ai-guide\.js\?v=5/);
-    assert.ok(html.indexOf('ai-teacher.js?v=1')<html.indexOf('ai-guide.js?v=5'));
+    assert.match(html, /ai-teacher\.js\?v=\d+[\s\S]*ai-guide\.js\?v=\d+/);
   }
   const context=vm.createContext({});
   for (const name of ['ai-melody.js', 'ai-teacher.js', 'ai-guide.js']) {

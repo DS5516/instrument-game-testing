@@ -165,12 +165,15 @@ function createTeacher({lessons,facts,isPracticeDiscomfort}){
       if(context==='virtual')return reply('Clarinet · Register controls',['In Easy notes mode, hold W with C–B to select the next octave.','In Advanced fingering keys mode, W operates the register vent; combine it with the other physical keys.'],'The two modes deliberately use W differently.');
       return reply('Clarinet · Register key',['The register key opens a small vent. With many lower-note fingerings, this helps produce a note a twelfth higher, not just an octave.','For example, written E3 becomes B4 with its fingering plus the register key. Written C4 becomes G5.','Higher notes still need the correct fingering and air support. Do not simply squeeze or blow harder.'],'For a specific high note, include its written octave.',{offerPractice:false,sources:[sources.clarinetHigh]});
     }
+    if(instrument==='guitar' && /\bc (?:major )?chord\b/.test(q) && ['chord','fingering'].includes(intent) && !/\b(?:minor|seventh|inversion|barre|sus|add)\b/.test(q)){
+      return reply('Guitar · Open C major',['C major contains C, E and G. Skip low E and strum from the A string.','Use your ring finger on A at fret 3, middle on D at fret 2 and index on B at fret 1. Leave G and high E open.'],'Tap each string to check its position.',{openC:true,sources:[sources.guitar]});
+    }
     if(intent==='fingering'){
       if(instrument==='drums')return reply('Drums · Sticking and pedals',['Drums use sticking and foot technique rather than melodic fingerings. Try alternating right and left hands slowly on the snare or practice pad.','On a standard kit the bass-drum pedal is usually played with the right foot; the hi-hat pedal is usually played with the left.'],'Use the game keyboard guide for the virtual kit.');
       if(instrument==='piano'&&/c major.*scale|scale.*c major/.test(q)){
         if(!/\bleft|right\b/.test(q))return unsure('Which hand do you want for the C-major scale: left or right? The finger sequence differs.');
         const left=/\bleft\b/.test(q);
-        return reply('Piano · C-major scale fingering',['For one ascending octave C–D–E–F–G–A–B–C, use '+(left?'left-hand fingers 5–4–3–2–1–3–2–1.':'right-hand fingers 1–2–3–1–2–3–4–5.'),'1 is thumb; 5 is little finger. Reverse the sequence when descending. Keep the hand relaxed.'],'This is one-octave beginner fingering, not a fixed finger for each piano key.');
+        return reply('Piano · C-major scale fingering',['For one ascending octave C–D–E–F–G–A–B–C, use '+(left?'left-hand fingers 5–4–3–2–1–3–2–1.':'right-hand fingers 1–2–3–1–2–3–4–5.'),'1 is thumb; 5 is little finger. Reverse the sequence when descending. Keep the hand relaxed.'],'This is one-octave beginner fingering, not a fixed finger for each piano key.',{scaleHand:left?'Left':'Right'});
       }
       if(!note||note.octave===null)return unsure('Which note and octave do you mean, for example C4 or C5? For clarinet, say written pitch or concert pitch; for violin, also name the string and position.');
       if(instrument==='clarinet'||instrument==='flute'){
@@ -196,7 +199,7 @@ function createTeacher({lessons,facts,isPracticeDiscomfort}){
         if(/\be string\b/.test(q)&&!named)return unsure('Do you mean the low E2 string or the high E4 string?');
         const positions=strings.filter(([s])=>!named||s.toLowerCase()===named[1]).map(([s,open])=>({s,fret:targetMidi-open})).filter(p=>p.fret>=0&&p.fret<=20).sort((a,b)=>a.fret-b.fret);
         if(!positions.length)return unsure('That pitch is not available in the supported first 20 frets on the requested string in standard tuning. Check the octave or tuning.');
-        return reply('Guitar · '+note.label,positions.slice(0,3).map(p=>p.fret===0?'Play the '+p.s+' string open.':'Play fret '+p.fret+' on the '+p.s+' string.').concat('These are alternatives for one note, not a chord. Press just behind the fret; each fret raises pitch by one semitone.'),'Sounding pitch: '+pitchName(targetMidi)+'. Guitar notation is written one octave higher. Standard tuning is E2 A2 D3 G3 B3 E4; finger numbers depend on the phrase.',{writtenMidi:targetMidi+12,soundingMidi:targetMidi,sources:[sources.guitar]});
+        return reply('Guitar · '+note.label,positions.slice(0,3).map(p=>p.fret===0?'Play the '+p.s+' string open.':'Play fret '+p.fret+' on the '+p.s+' string.').concat('These are alternatives for one note, not a chord. Press just behind the fret; each fret raises pitch by one semitone.'),'Sounding pitch: '+pitchName(targetMidi)+'. Guitar notation is written one octave higher. Standard tuning is E2 A2 D3 G3 B3 E4; finger numbers depend on the phrase.',{writtenMidi:targetMidi+12,soundingMidi:targetMidi,positions:positions.slice(0,3),sources:[sources.guitar]});
       }
       const string=q.match(/\b([gdae]) string\b/);
       if(!string)return unsure('Which violin string (G3, D4, A4 or E5) and hand position? The same note can have different fingerings on different strings.');
@@ -204,7 +207,7 @@ function createTeacher({lessons,facts,isPracticeDiscomfort}){
       const open={g:55,d:62,a:69,e:76}[string[1]],offset=note.midi-open;
       const fingers={0:'0 (open string)',1:'low 1',2:'1',3:'low 2',4:'high 2',5:'3',6:'high 3',7:'4'};
       if(!Object.hasOwn(fingers,offset))return unsure('That note is outside this beginner first-position pattern on the selected string. Check the octave or ask a teacher about a different position.');
-      return reply('Violin · '+note.label+' on '+string[1].toUpperCase(),['In first position, use finger '+fingers[offset]+' on the '+string[1].toUpperCase()+' string.','The note is '+offset+' semitones above the open string. There are no frets; listen carefully and use a tuner or teacher to check intonation.'],'0 means open; 1 index, 2 middle, 3 ring, 4 little finger. Low/high describe finger spacing within first position.',{writtenMidi:note.midi,soundingMidi:note.midi,sources:[sources.violin]});
+      return reply('Violin · '+note.label+' on '+string[1].toUpperCase(),['In first position, use finger '+fingers[offset]+' on the '+string[1].toUpperCase()+' string.','The note is '+offset+' semitones above the open string. There are no frets; listen carefully and use a tuner or teacher to check intonation.'],'0 means open; 1 index, 2 middle, 3 ring, 4 little finger. Low/high describe finger spacing within first position.',{writtenMidi:note.midi,soundingMidi:note.midi,string:string[1].toUpperCase(),offset,finger:fingers[offset],sources:[sources.violin]});
     }
     if(intent==='technique'||(intent==='start'&&context==='real'))return reply(lesson.name+' · Playing technique',technique[instrument],'Move gently and stop if anything hurts. A teacher can check your setup in person.',{offerPractice:false,sources:sources[instrument]?[sources[instrument]]:[]});
     if(intent==='practice')return reply(lesson.name+' · Practice routine',[
@@ -251,7 +254,7 @@ function createTeacher({lessons,facts,isPracticeDiscomfort}){
     return reply(facts[intent].title,facts[intent].answer,'Try the idea slowly in Free Play or Create Music. Ask for a specific example if you need one.',{sources:[sources.theory]});
   };
 }
-const api={createTeacher,interpretQuestion,parseNote,clarinetFingerings,fluteFingerings,clarinetKeyName:key=>fingerNames[key]};
+const api={pitchName,createTeacher,interpretQuestion,parseNote,clarinetFingerings,fluteFingerings,clarinetKeyName:key=>fingerNames[key]};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else root.InstrumentTeacher=api;
 })(globalThis);

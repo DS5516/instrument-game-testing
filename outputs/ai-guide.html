@@ -78,8 +78,9 @@ button{color:var(--text);background:#1a2c43;border:1px solid #3a506b}
 @media(prefers-reduced-motion:reduce){button,.action{transition:none}}
 .hero{padding:18px 24px;margin-bottom:16px}.hero-art{width:125px;flex-basis:125px}.hero h1{font-size:clamp(28px,4vw,40px)}.hero .intro{margin:9px 0;font-size:14px}.question-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.question-options select{margin-bottom:12px}.guide-sources{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;font-size:12px}.guide-sources a{color:var(--mint);text-decoration:underline}.guide-sources:empty{display:none}
 @media(max-width:500px){main{padding-top:12px}.hero{padding:16px}.hero .hero-badges{display:none}.panel-head{margin-bottom:14px}.question-options{grid-template-columns:1fr 1fr}.question-options select{font-size:13px;padding:10px 6px}}
-#fingering-diagram{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:10px}.finger-chart{display:flex;gap:2em;margin:.5em 0}.finger-chart strong{font-size:.85em}.finger-chart span{display:block}.finger-chart .lower-hand{margin-top:.5em}#fingering-diagram figcaption{font-weight:700}
+
 </style>
+<link rel="stylesheet" href="fingerings.css">
 </head>
 <body>
 <header><div class="top"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">♪</span> Instrument Testing</a><nav class="nav" aria-label="Main navigation"><a href="index.html">Free Play</a><a href="ai-melody.html">AI Melody Maker</a><span class="nav-current" aria-current="page">AI Guide</span></nav></div></header>
@@ -102,6 +103,7 @@ button{color:var(--text);background:#1a2c43;border:1px solid #3a506b}
 <div class="question-options"><div><label for="guide-instrument">Instrument</label><select id="guide-instrument"><option value="piano">Piano</option><option value="clarinet">B-flat clarinet</option><option value="flute">Flute</option><option value="guitar">Guitar</option><option value="violin">Violin</option><option value="drums">Drums</option></select></div><div><label for="guide-context">Playing context</label><select id="guide-context"><option value="auto">Let the guide ask</option><option value="real">Real instrument</option><option value="virtual">Virtual game</option></select></div></div>
 <button type="submit" class="ask"><span aria-hidden="true">✦</span> Ask AI <span aria-hidden="true">→</span></button>
 </form>
+<button type="button" id="show-positions">Explore finger positions</button>
 <p class="examples-label">Try a real music question</p>
 <div class="examples" aria-label="Example questions"><button type="button" data-question="How do I start playing?"><span aria-hidden="true">♪</span> First steps</button><button type="button" data-question="Which computer keys should I press?"><span aria-hidden="true">⌨</span> Keyboard controls</button><button type="button" data-question="How should I practice?"><span aria-hidden="true">◷</span> Practice routine</button><button type="button" data-question="Why is there no sound?"><span aria-hidden="true">♫</span> Sound help</button><button type="button" data-question="What is a C major chord?"><span aria-hidden="true">♬</span> Chords</button><button type="button" data-question="What is a dotted quarter note?"><span aria-hidden="true">♪</span> Note lengths</button></div>
 <details class="details"><summary>What the guide can help with</summary><p>This local guide considers your request, instrument, playing context and note or octave together. It uses reviewed beginner explanations and supported fingerings, and asks for missing details. It is not a general-purpose chatbot, cannot hear you play and does not diagnose injuries or instrument faults. Questions stay in your browser.</p></details>
@@ -110,12 +112,12 @@ button{color:var(--text);background:#1a2c43;border:1px solid #3a506b}
 <div class="answer-top"><p class="tag"><span aria-hidden="true">♪</span> Your lesson</p><span class="lesson-badge">Learn at your pace</span></div>
 <h2 id="answer-title">Ready to help</h2><p class="question-label" id="asked">Choose an instrument and ask a question.</p>
 <div class="empty" aria-hidden="true"><div class="empty-mark">♫</div><strong>Let's make some music.</strong><p>Your personalized playing steps will appear here.</p></div>
-<figure id="fingering-diagram" hidden><figcaption>Clarinet fingering · ● pressed · ○ open</figcaption><div class="finger-chart"><div><strong>Behind</strong><div id="thumb-holes"></div></div><div><strong>Front</strong><div id="front-holes"></div></div></div><div id="extra-keys"></div></figure><ol id="steps" hidden></ol><p id="tip" hidden></p><div id="guide-sources" class="guide-sources" aria-label="Answer references"></div><a class="action" href="index.html" id="try-instrument" hidden><span aria-hidden="true">▶</span> Try in Free Play →</a>
+<figure id="fingering-diagram" hidden><figcaption id="chart-title"></figcaption><div id="chart-options"></div><div id="wind-chart" hidden><div id="thumb-holes"></div><div id="front-holes"></div><div id="extra-keys"></div></div><div id="position-board"></div><div id="position-help" role="status"></div></figure><ol id="steps" hidden></ol><p id="tip" hidden></p><div id="guide-sources" class="guide-sources" aria-label="Answer references"></div><a class="action" href="index.html" id="try-instrument" hidden><span aria-hidden="true">▶</span> Try in Free Play →</a>
 </section>
 </div>
 <p class="footer"><span aria-hidden="true">✦</span> Every musician starts with one note.</p>
 </main>
-<script src="ai-teacher.js?v=1"></script>
-<script src="ai-guide.js?v=5"></script>
+<script src="ai-teacher.js?v=2"></script>
+<script src="ai-guide.js?v=6"></script>
 </body>
 </html>
